@@ -27,6 +27,14 @@ Huawei Health and the Haylou app want accounts, cloud sync and a long list of pe
 
 The Android app is called **Saat Paneli** ("Watch Panel" in Turkish) and its UI is in Turkish.
 
+<p align="center">
+  <img src="docs/images/app-huawei.png" width="24%" alt="Huawei tab: connection, battery and today's steps">
+  <img src="docs/images/app-gallery-face.png" width="24%" alt="Gallery face editor: clock position, style and complication with live preview">
+  <img src="docs/images/app-watch-settings.png" width="24%" alt="Watch face install, test notification and watch settings">
+  <img src="docs/images/app-settings.png" width="24%" alt="Settings: connection mode and watch selection">
+  <br><sub>Huawei status · Gallery face editor · faces &amp; watch settings · app settings</sub>
+</p>
+
 ## Features
 
 ### Huawei Watch Fit 2 — RFCOMM + HiChain
