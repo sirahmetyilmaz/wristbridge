@@ -217,7 +217,7 @@ final class L {
 
     private static final String[] TR_EN = {
             // header, tabs, status
-            "Saat Paneli", "Saat Paneli",
+            "Saat Paneli", "wristbridge",
             "Bağlan", "Connect",
             "Kapat", "Close",
             "Servis açık", "Service on",
@@ -250,7 +250,7 @@ final class L {
             "The phone may put the app to sleep after a while; notifications can be late or missing.",
             "Arka plan iznini kapat", "Turn off background permission",
             "Android bunu uygulamanın kendisinin kapatmasına izin vermiyor.\n\nAçılacak listede üstten \"Tümü\"nü seç, \"Saat Paneli\"ne dokun ve \"Optimize et\"i seç. Geri döndüğünde burası kendiliğinden güncellenir.",
-            "Android doesn't let an app turn this off by itself.\n\nIn the list that opens, choose \"All\" at the top, tap \"Saat Paneli\" and pick \"Optimize\". This page updates by itself when you come back.",
+            "Android doesn't let an app turn this off by itself.\n\nIn the list that opens, choose \"All\" at the top, tap \"wristbridge\" (\"Saat Paneli\" if your phone is in Turkish) and pick \"Optimize\". This page updates by itself when you come back.",
             "Ayarları aç", "Open settings",
             "Ayar açılamadı", "Couldn't open settings",
             "Vazgeç", "Cancel",

@@ -147,7 +147,7 @@ public class WatchService extends Service implements Sink {
         String text = "Huawei: " + L.t(St.hwState) + "  ·  Haylou: " + L.t(St.hlState);
         return new Notification.Builder(this, CH_CONN)
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle("Saat Paneli")
+                .setContentTitle(L.t("Saat Paneli"))
                 .setContentText(text)
                 .setContentIntent(open)
                 .setOngoing(true)

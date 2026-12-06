@@ -7,6 +7,7 @@
 
   const TR_EN = {
     // header
+    "Saat Paneli": "wristbridge",
     "Haylou Solar LS05 · Huawei Watch Fit 2 · uygulamasız kontrol": "Haylou Solar LS05 · Huawei Watch Fit 2 · no vendor apps",
     "Paneli kapat": "Close panel",
     "Paneli tamamen kapatır": "Shuts the panel down completely",
@@ -415,6 +416,7 @@
 
   function apply() {
     document.documentElement.lang = lang;
+    document.title = lang === "en" ? "wristbridge" : "Saat Paneli";
     const b = document.getElementById("btnLang");
     if (b) b.textContent = lang === "en" ? "TR" : "EN";
     if (b) b.title = lang === "en" ? "Türkçe'ye geç" : "Switch to English";

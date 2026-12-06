@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher and system-settings names. The system shows these in the phone's language, not the in-app language. -->
+<resources>
+    <string name="app_name">Saat Paneli</string>
+    <string name="notif_listener">Saat Paneli bildirim iletimi</string>
+</resources>
