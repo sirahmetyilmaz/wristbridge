@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon (Android 13+) version: one colour, watch outline with the pulse line -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M44,24 h20 a3,3 0 0 1 3,3 v6 h-26 v-6 a3,3 0 0 1 3,-3 z M41,75 h26 v6 a3,3 0 0 1 -3,3 h-20 a3,3 0 0 1 -3,-3 z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M74,47 h2.5 a1.5,1.5 0 0 1 1.5,1.5 v7 a1.5,1.5 0 0 1 -1.5,1.5 h-2.5 z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="4"
+        android:pathData="M44,35 h20 a9,9 0 0 1 9,9 v20 a9,9 0 0 1 -9,9 h-20 a9,9 0 0 1 -9,-9 v-20 a9,9 0 0 1 9,-9 z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M41.5,56 L47,56 L50,50 L54,62 L58,46 L61,56 L66.5,56" />
+</vector>

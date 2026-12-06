@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saat Paneli</title>
+<style>
+  :root{
+    --bg:#0e1116; --card:#161b22; --card2:#1c232d; --line:#283140; --text:#e6edf3; --muted:#8b97a7;
+    --accent:#f5a524; --accent2:#ffcf70; --ok:#3fb950; --bad:#f85149; --blue:#58a6ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:16px;padding:18px 28px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#141a22,#0e1116)}
+  .logo{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--accent2),var(--accent) 55%,#8a5a00);
+    box-shadow:0 0 0 3px #222b36,0 0 18px #f5a52455}
+  h1{font-size:19px;margin:0;font-weight:600}
+  .sub{color:var(--muted);font-size:13px}
+  .status{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--bad);box-shadow:0 0 8px currentColor}
+  .dot.connected{background:var(--ok)} .dot.scanning,.dot.connecting{background:var(--accent);animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  main{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;padding:22px 28px;max-width:1400px;margin:auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h2{margin:0 0 12px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h2 .em{font-size:18px}
+  .wide{grid-column:1/-1}
+  button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 14px;
+    font:inherit;cursor:pointer;transition:.15s}
+  button:hover{border-color:var(--accent);color:var(--accent2)}
+  button.primary{background:var(--accent);color:#1b1300;border-color:var(--accent);font-weight:600}
+  button.primary:hover{background:var(--accent2);color:#1b1300}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input,select,textarea{background:#0d1117;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;width:100%}
+  textarea{resize:vertical;min-height:70px}
+  .row{display:flex;gap:8px;align-items:center;margin:8px 0}
+  .row>*{flex:1} .row>button,.row>.fit{flex:0 0 auto}
+  .big{font-size:34px;font-weight:700;letter-spacing:-.5px}
+  .muted{color:var(--muted);font-size:13px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat{background:var(--card2);border-radius:10px;padding:10px 12px}
+  .stat .v{font-size:22px;font-weight:700} .stat .k{color:var(--muted);font-size:12px}
+  .bat{height:8px;background:#0d1117;border-radius:5px;overflow:hidden;margin-top:6px}
+  .bat>div{height:100%;background:linear-gradient(90deg,var(--ok),#7ee787);width:0;transition:.4s}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+  .day{background:var(--card2);border-radius:9px;padding:8px 4px;text-align:center;font-size:12px}
+  .day .i{font-size:20px} .day b{display:block}
+  .switch{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .switch:last-child{border:0}
+  .switch input{width:auto;transform:scale(1.25)}
+  .hr{font-size:48px;font-weight:800;color:#ff6b81;display:flex;align-items:baseline;gap:8px}
+  .hr small{font-size:15px;color:var(--muted);font-weight:400}
+  .heart{display:inline-block;animation:beat 1s infinite}
+  @keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}}
+  canvas{width:100%;height:70px;display:block;margin-top:6px}
+  .media{display:flex;gap:10px;justify-content:center;margin-top:8px}
+  .media button{font-size:20px;width:56px;height:44px}
+  .media button.flash{border-color:var(--accent);background:#3a2a05}
+  #log{background:#0a0d12;border-radius:10px;padding:10px;height:190px;overflow:auto;font:12px/1.5 Consolas,monospace;color:#9fb3c8}
+  #log .out{color:var(--accent2)} #log .in{color:#7ee787} #log .ev{color:var(--blue)}
+  .face-preview{width:150px;height:150px;border-radius:50%;background:#000;border:4px solid #2b3442;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;color:#fff;margin:auto;overflow:hidden;position:relative}
+  #toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:10}
+  .toast{background:#1f2937;border:1px solid var(--line);border-left:4px solid var(--ok);padding:10px 14px;border-radius:10px;
+    min-width:240px;max-width:380px;box-shadow:0 6px 22px #0008;animation:in .2s}
+  .toast.error{border-left-color:var(--bad)}
+  @keyframes in{from{transform:translateY(8px);opacity:0}}
+  .results{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+  .results button{text-align:left}
+  .pill{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--muted)}
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .sub{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px}
+  .sub h3{margin:0 0 6px;font-size:14px;font-weight:600}
+  .sub .apply{align-self:flex-end;margin-top:6px}
+  .sub.danger{border-color:#5c2626}
+  button.bad{border-color:var(--bad);color:#ff8a84}
+  button.bad:hover{background:#3a1212;color:#fff}
+  .alarm{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+  .alarm:last-child{border:0}
+  .alarm .top{display:flex;gap:8px;align-items:center}
+  .alarm .top input[type=time]{max-width:120px}
+  .chips{display:flex;gap:4px;flex-wrap:wrap}
+  .chip{font-size:12px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);cursor:pointer;user-select:none;color:var(--muted)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#1b1300;font-weight:600}
+  #findOverlay{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:20}
+  #findOverlay .ring{font-size:90px;animation:beat .8s infinite}
+  header .sub{background:none;border:0;padding:0;display:block}
+  .tabs{display:flex;gap:6px;margin-left:24px}
+  .tab{display:flex;align-items:center;gap:8px;border-radius:99px;padding:8px 16px;background:transparent}
+  .tab.on{background:var(--card2);border-color:var(--accent);color:var(--accent2);font-weight:600}
+  .tab .dot{width:8px;height:8px}
+  .devbar{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,var(--card2),var(--card));border:1px solid var(--line);
+    border-radius:14px;padding:12px 18px}
+  .devbar .devname{font-weight:700;font-size:16px;margin-right:auto}
+  .tabpage[hidden]{display:none}
+  body.hw{--accent:#e8414b;--accent2:#ff8a8f}
+  body.hw .logo{background:radial-gradient(circle at 35% 30%,#ff9aa0,#e8414b 55%,#6e0d12);box-shadow:0 0 0 3px #222b36,0 0 18px #e8414b55}
+  body.hw button.primary{color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"></div>
+  <div>
+    <h1>Saat Paneli</h1>
+    <div class="sub">Haylou Solar LS05 · Huawei Watch Fit 2 · uygulamasız kontrol</div>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" data-tab="haylou"><span class="dot" id="tabDotHaylou"></span> Haylou Solar</button>
+    <button class="tab" data-tab="huawei"><span class="dot" id="tabDotHuawei"></span> Huawei Fit 2</button>
+  </nav>
+  <div class="status">
+    <button id="btnQuit" title="Paneli tamamen kapatır">⏻ Paneli kapat</button>
+  </div>
+</header>
+
+<main id="tab-haylou" class="tabpage">
+  <div class="devbar wide">
+    <div class="devname">⌚ Haylou Solar LS05</div>
+    <span class="dot" id="dot"></span>
+    <span id="stateText">Bağlı değil</span>
+    <button class="primary" id="btnConnect">Bağlan</button>
+    <button id="btnDisconnect">Bağlantıyı kes</button>
+  </div>
+  <!-- Durum -->
+  <section class="card">
+    <h2><span class="em">⌚</span> Saat</h2>
+    <div class="big" id="clock">--:--</div>
+    <div class="muted" id="date">-</div>
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="btnTime">Saati şimdi eşitle</button>
+    </div>
+    <div class="stats" style="margin-top:10px">
+      <div class="stat"><div class="k">Pil</div><div class="v" id="bat">-</div><div class="bat"><div id="batBar"></div></div></div>
+      <div class="stat" style="grid-column:span 2"><div class="k">Yazılım</div><div class="v" style="font-size:15px" id="fw">-</div></div>
+    </div>
+  </section>
+
+  <!-- Bildirim -->
+  <section class="card">
+    <h2><span class="em">🔔</span> Bildirim gönder</h2>
+    <div class="row">
+      <select id="nKind"></select>
+      <input id="nTitle" placeholder="Başlık (isteğe bağlı)">
+    </div>
+    <textarea id="nText" placeholder="Saate gidecek mesaj… (Türkçe karakter ve emoji olur)"></textarea>
+    <div class="row">
+      <span class="muted" id="nCount">0 / 127</span>
+      <button class="primary" id="btnNotify">Gönder</button>
+    </div>
+  </section>
+
+  <!-- Sağlık -->
+  <section class="card">
+    <h2><span class="em">❤️</span> Sağlık</h2>
+    <div class="hr"><span class="heart">♥</span><span id="bpm">--</span><small>bpm</small></div>
+    <canvas id="hrChart" width="600" height="140"></canvas>
+    <div class="row">
+      <button id="btnHr">Nabız ölç</button>
+      <button id="btnSteps">Adımları yenile</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">Toplam adım</div><div class="v" id="stTotal">-</div></div>
+      <div class="stat"><div class="k">Yürüme</div><div class="v" id="stWalk">-</div></div>
+      <div class="stat"><div class="k">Koşu</div><div class="v" id="stRun">-</div></div>
+    </div>
+  </section>
+
+  <!-- Hava -->
+  <section class="card">
+    <h2><span class="em">⛅</span> Hava durumu <span class="pill" id="wSent"></span></h2>
+    <div class="row">
+      <div><div class="big" id="wTemp">--°</div><div class="muted" id="wCity">-</div></div>
+      <button class="primary" id="btnWeather">Saate gönder</button>
+    </div>
+    <div class="days" id="wDays"></div>
+    <div class="row" style="margin-top:12px">
+      <input id="wSearch" placeholder="Şehir / ilçe ara (ör. Kadıköy)">
+      <button id="btnSearch">Ara</button>
+    </div>
+    <div class="results" id="wResults"></div>
+    <div class="row">
+      <span class="muted fit">Saatte görünen ad (4 harf):</span>
+      <input id="wLabel" maxlength="4" style="max-width:90px">
+      <button id="btnLabel">Kaydet</button>
+    </div>
+  </section>
+
+  <!-- Müzik -->
+  <section class="card">
+    <h2><span class="em">🎵</span> Müzik kontrolü</h2>
+    <div class="muted">Saatteki müzik ekranından çal/durdur, ileri, geri tuşlarına bastığında bilgisayardaki müzik (Spotify, YouTube…) kontrol edilir.</div>
+    <div class="media">
+      <button data-a="prev" title="Önceki">⏮</button>
+      <button data-a="playpause" title="Çal/Durdur">⏯</button>
+      <button data-a="next" title="Sonraki">⏭</button>
+    </div>
+    <div class="muted" style="text-align:center;margin-top:6px" id="mediaLast">Saatten gelen son komut: -</div>
+  </section>
+
+  <!-- Panel ayarları -->
+  <section class="card">
+    <h2><span class="em">⚙️</span> Panel ayarları</h2>
+    <label class="switch"><span>Otomatik bağlan</span><input type="checkbox" id="cAuto"></label>
+    <label class="switch"><span>Hava durumunu 3 saatte bir güncelle</span><input type="checkbox" id="cWeather"></label>
+    <label class="switch"><span>Saat tuşlarıyla müzik ve ses kontrolü</span><input type="checkbox" id="cMedia"></label>
+    <div class="muted" style="margin-top:8px">Saatin kendi ayarları aşağıdaki "Saat ayarları" bölümünde.</div>
+  </section>
+
+  <!-- Saat ayarları -->
+  <section class="card wide" id="watchSettings">
+    <h2><span class="em">🛠️</span> Saat ayarları
+      <span class="pill">resmi uygulamadaki ayarlar</span>
+      <button id="btnReadSw" style="margin-left:auto" title="Bilek kaldırma, hareketsizlik ve rahatsız etmeyin durumlarını saatten okur">Saatten oku</button>
+    </h2>
+    <div class="sgrid">
+      <div class="sub" data-sec="general">
+        <h3>Genel</h3>
+        <div class="row"><span class="fit">Saat formatı</span>
+          <select data-k="hour24" data-type="bool"><option value="true">24 saat</option><option value="false">12 saat (ÖÖ/ÖS)</option></select></div>
+        <div class="row"><span class="fit">Birim</span>
+          <select data-k="metric" data-type="bool"><option value="true">Kilometre</option><option value="false">Mil</option></select></div>
+        <div class="row"><span class="fit">Dil</span>
+          <select data-k="language">
+            <option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option>
+            <option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option>
+            <option value="pt">Português</option><option value="ru">Русский</option><option value="ar">العربية</option>
+            <option value="nl">Nederlands</option><option value="pl">Polski</option><option value="uk">Українська</option>
+            <option value="fa">فارسی</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option>
+          </select></div>
+        <div class="row"><span class="fit">Ekran açık kalma (sn)</span><input type="number" min="3" max="30" data-k="screen_on" style="max-width:90px"></div>
+        <label class="switch"><span>Bileği kaldırınca ekran açılsın</span><input type="checkbox" data-k="raise_wrist"></label>
+        <label class="switch"><span>Telefondan uzaklaşınca uyar</span><input type="checkbox" data-k="lost_warning"></label>
+        <button class="primary apply">Uygula</button>
+      </div>
+
+      <div class="sub" data-sec="profile">
+        <h3>Profil <span class="muted">(kalori ve mesafe hesabı için)</span></h3>
+        <div class="row"><span class="fit">Boy (cm)</span><input type="number" min="100" max="250" data-k="height"></div>
+        <div class="row"><span class="fit">Kilo (kg)</span><input type="number" min="20" max="250" data-k="weight"></div>
+        <div class="row"><span class="fit">Yaş</span><input type="number" min="5" max="110" data-k="age"></div>
+        <div class="row"><span class="fit">Cinsiyet</span>
+          <select data-k="sex"><option value="male">Erkek</option><option value="female">Kadın</option></select></div>
+        <div class="row"><span class="fit">Günlük adım hedefi</span><input type="number" min="1000" max="50000" step="500" data-k="step_goal"></div>
+        <button class="primary apply">Uygula</button>
+      </div>
+
+      <div class="sub" data-sec="hr">
+        <h3>Nabız</h3>
+        <label class="switch"><span>Gün boyu otomatik nabız ölçümü</span><input type="checkbox" data-k="hr_auto"></label>
+        <div class="row"><span class="fit">Yüksek nabız uyarısı</span><input type="number" min="0" max="220" data-k="hr_high" placeholder="0 = kapalı"></div>
+        <div class="row"><span class="fit">Düşük nabız uyarısı</span><input type="number" min="0" max="120" data-k="hr_low" placeholder="0 = kapalı"></div>
+        <div class="muted">0 yazarsan o uyarı kapalı olur.</div>
+        <button class="primary apply">Uygula</button>
+      </div>
+
+      <div class="sub" data-sec="sedentary">
+        <h3>Hareketsizlik hatırlatması</h3>
+        <label class="switch"><span>Açık</span><input type="checkbox" data-k="enabled"></label>
+        <div class="row"><span class="fit">Her</span>
+          <select data-k="interval" data-type="int"><option value="30">30 dk</option><option value="45">45 dk</option><option value="60">60 dk</option><option value="90">90 dk</option><option value="120">120 dk</option></select>
+          <span class="fit">hareketsizlikte</span></div>
+        <div class="row"><span class="fit">Saatler</span><input type="time" data-k="start"><span class="fit">–</span><input type="time" data-k="end"></div>
+        <label class="switch"><span>Öğle arası (12:00–14:00) sessiz</span><input type="checkbox" data-k="noon_dnd"></label>
+        <button class="primary apply">Uygula</button>
+      </div>
+
+      <div class="sub" data-sec="dnd">
+        <h3>Rahatsız etmeyin</h3>
+        <label class="switch"><span>Açık</span><input type="checkbox" data-k="enabled"></label>
+        <div class="row"><span class="fit">Saatler</span><input type="time" data-k="start"><span class="fit">–</span><input type="time" data-k="end"></div>
+        <div class="muted">Bu saatlerde saat bildirimlerde titremez.</div>
+        <button class="primary apply">Uygula</button>
+      </div>
+
+      <div class="sub" id="alarmBox">
+        <h3>Alarmlar</h3>
+        <div id="alarmRows"></div>
+      </div>
+
+      <div class="sub">
+        <h3>Saati bul / Telefonu bul</h3>
+        <div class="row"><button class="primary" id="btnFindStart">📳 Saati titret</button><button id="btnFindStop">Durdur</button></div>
+        <div class="muted">Saatteki "Telefonu bul" özelliğini kullanınca bu panel ses çalar ve ekranda uyarı gösterir.</div>
+      </div>
+
+      <div class="sub danger">
+        <h3>⚠️ Tehlikeli bölge</h3>
+        <div class="muted">Fabrika ayarları saatteki tüm verileri siler ve eşleşmeyi bozar.</div>
+        <div class="row"><button id="btnPowerOff">Saati kapat</button><button id="btnReset" class="bad">Fabrika ayarlarına dön</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Kadran -->
+  <section class="card">
+    <h2><span class="em">🎨</span> Kadran <span class="pill">deneysel</span></h2>
+    <div class="face-preview" id="facePrev" style="width:240px;height:240px"><img id="faceImg" style="width:100%;height:100%;display:none" alt=""><div class="muted" id="faceEmpty">önizleme</div></div>
+    <div class="row" style="margin-top:10px">
+      <select id="fTheme"><option value="gece">Tema: Gece Mavisi</option><option value="spor">Tema: Karbon Spor</option>
+        <option value="gunbatimi">Tema: Gün Batımı</option><option value="minimal">Tema: Minimal</option>
+        <option value="">Kendim tasarlayacağım ↓</option></select>
+    </div>
+    <div id="fCustom" style="display:none">
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <label class="muted">Arka plan resmi <input type="file" id="fImg" accept="image/*"></label>
+      <button id="fImgClear" title="Resmi kaldır">✕</button>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <label class="muted">Renk 1 <input type="color" style="width:52px;height:30px;padding:0" id="fC1" value="#0f2027"></label>
+      <label class="muted">Renk 2 <input type="color" style="width:52px;height:30px;padding:0" id="fC2" value="#2c5364"></label>
+      <label class="muted">Yazı <input type="color" style="width:52px;height:30px;padding:0" id="fCol" value="#ffffff"></label>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <select id="fLayout"><option value="yatay">Saat:dakika yan yana + gün</option><option value="orta">Büyük saat, alt alta</option><option value="sag">Küçük saat, sağda</option></select>
+    </div>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:10px" id="fWidgets">
+      <label class="muted"><input type="checkbox" value="battery" checked> 🔋 Pil</label>
+      <label class="muted"><input type="checkbox" value="bt" checked> Bluetooth</label>
+      <label class="muted"><input type="checkbox" value="steps" checked> 👟 Adım</label>
+      <label class="muted"><input type="checkbox" value="hr" checked> ❤️ Nabız</label>
+      <label class="muted"><input type="checkbox" value="weather" checked> 🌤 Hava</label>
+    </div>
+    <div class="muted" style="font-size:12px">Göstergeler "saat:dakika yan yana" yerleşiminde çıkar.</div>
+    <div class="row">
+      <select id="fDate"><option value="dm">Tarih: gün/ay</option><option value="md">Tarih: ay/gün</option></select>
+    </div>
+    <details id="fPosBox" style="margin-top:6px">
+      <summary class="muted" style="cursor:pointer">↔ Konum ayarı (öğeleri kaydır)</summary>
+      <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+        <select id="fGroup">
+          <option value="time">Saat (rakamlar)</option><option value="week">Gün adı</option><option value="date">Tarih</option>
+          <option value="steps">Adım</option><option value="hr">Nabız</option><option value="bt">Bluetooth</option><option value="battery">Pil</option><option value="weather">Hava durumu</option>
+        </select>
+        <select id="fStep"><option value="1">1 piksel</option><option value="3" selected>3 piksel</option><option value="8">8 piksel</option></select>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,44px);gap:4px;justify-content:center;margin:8px 0">
+        <span></span><button data-mv="0,-1">↑</button><span></span>
+        <button data-mv="-1,0">←</button><button id="fPosReset" title="Bu öğeyi sıfırla">⟲</button><button data-mv="1,0">→</button>
+        <span></span><button data-mv="0,1">↓</button><span></span>
+      </div>
+      <div class="muted" id="fPosInfo" style="text-align:center;font-size:12px">kaydırma yok</div>
+      <div class="row" style="justify-content:center"><button id="fPosResetAll">Hepsini sıfırla</button></div>
+    </details>
+    <div class="row"><button id="btnFacePrev">Önizle</button><button id="btnFaceUp" class="primary">Saate yükle</button></div>
+    <div style="height:8px;background:#0a0d12;border-radius:6px;overflow:hidden;margin-top:6px"><div id="faceBar" style="height:100%;width:0;background:var(--accent)"></div></div>
+    <div class="muted" id="faceNote" style="margin-top:6px">Yükleme 2-4 dakika sürer, bu sırada saat ekranı kapanabilir; panelden ayrılma.</div>
+    <div class="muted" id="faceInfo" style="margin-top:10px">Kadran bilgisi okunmadı</div>
+    <div class="row"><button id="btnFace">Kadran bilgisini oku</button></div>
+  </section>
+
+  <!-- Log -->
+</main>
+
+<main id="tab-huawei" class="tabpage" hidden>
+  <div class="devbar wide">
+    <div class="devname">🟥 Huawei Watch Fit 2 <span class="muted" id="hwModel"></span></div>
+    <span class="dot" id="hwDot"></span>
+    <span id="hwStateText">Bağlı değil</span>
+    <button class="primary" id="hwConnect">Bağlan</button>
+    <button id="hwDisconnect" style="display:none">Bağlantıyı kes</button>
+  </div>
+
+  <!-- Durum -->
+  <section class="card">
+    <h2><span class="em">⌚</span> Saat</h2>
+    <div class="big" id="hwClock">--:--</div>
+    <div class="muted" id="hwDate">-</div>
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="hwTime">Saati şimdi eşitle</button>
+      <button id="hwBatBtn">Pili yenile</button>
+    </div>
+    <div class="stats" style="margin-top:10px">
+      <div class="stat"><div class="k">Pil</div><div class="v" id="hwBat">-</div><div class="bat"><div id="hwBatBar"></div></div></div>
+      <div class="stat" style="grid-column:span 2"><div class="k">Yazılım</div><div class="v" style="font-size:15px" id="hwFw">-</div>
+        <div class="muted" id="hwSerial"></div></div>
+    </div>
+  </section>
+
+  <!-- Aktivite -->
+  <section class="card">
+    <h2><span class="em">👟</span> Bugün <span class="pill" id="hwSynced">eşitlenmedi</span>
+      <button id="hwSync" style="margin-left:auto" title="Saatteki adım, nabız ve uyku kayıtlarını çeker">Eşitle</button></h2>
+    <div style="display:flex;gap:16px;align-items:center">
+      <svg viewBox="0 0 120 120" width="120" height="120" style="flex:0 0 auto">
+        <circle cx="60" cy="60" r="50" stroke="#283140" stroke-width="12" fill="none"/>
+        <circle id="hwRing" cx="60" cy="60" r="50" stroke="var(--accent)" stroke-width="12" fill="none" stroke-linecap="round"
+          stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)" style="transition:.6s"/>
+        <text x="60" y="58" text-anchor="middle" fill="#e6edf3" font-size="22" font-weight="700" id="hwStepsTxt">-</text>
+        <text x="60" y="78" text-anchor="middle" fill="#8b97a7" font-size="11" id="hwGoalTxt">hedef -</text>
+      </svg>
+      <div class="stats" style="grid-template-columns:1fr;flex:1">
+        <div class="stat"><div class="k">Kalori</div><div class="v" id="hwKcal">-</div></div>
+        <div class="stat"><div class="k">Mesafe</div><div class="v" id="hwDist">-</div></div>
+      </div>
+    </div>
+    <div class="muted" style="margin-top:10px">Saatlik adımlar</div>
+    <canvas id="hwHourly" width="600" height="120"></canvas>
+  </section>
+
+  <!-- Nabız -->
+  <section class="card">
+    <h2><span class="em">❤️</span> Nabız</h2>
+    <div class="hr"><span class="heart">♥</span><span id="hwBpm">--</span><small>bpm</small><small id="hwBpmAt"></small></div>
+    <canvas id="hwHrChart" width="600" height="140"></canvas>
+    <div class="row">
+      <button class="primary" id="hwHrStart" data-feat="hr_test">Canlı ölç</button>
+      <button id="hwHrStop" style="display:none">Durdur</button>
+    </div>
+    <div class="muted">Grafik: son 24 saatte saatin kaydettiği nabızlar. Canlı ölçümde saat bileğinde olmalı.</div>
+  </section>
+
+  <!-- Uyku -->
+  <section class="card">
+    <h2><span class="em">🌙</span> Uyku <span class="pill" id="hwSleepRange"></span></h2>
+    <div class="big" id="hwSleepTotal">-</div>
+    <canvas id="hwSleepChart" width="600" height="60"></canvas>
+    <div class="stats" style="margin-top:8px;grid-template-columns:repeat(2,1fr)">
+      <div class="stat"><div class="k"><span style="color:#7c5cff">■</span> Derin</div><div class="v" id="hwDeep">-</div></div>
+      <div class="stat"><div class="k"><span style="color:#58a6ff">■</span> Hafif</div><div class="v" id="hwLight">-</div></div>
+    </div>
+  </section>
+
+  <!-- Hafta -->
+  <section class="card">
+    <h2><span class="em">📊</span> Son 7 gün</h2>
+    <canvas id="hwWeek" width="600" height="170"></canvas>
+    <div class="muted" id="hwWeekAvg"></div>
+  </section>
+
+  <!-- Bildirim -->
+  <section class="card">
+    <h2><span class="em">🔔</span> Bildirim gönder</h2>
+    <div class="row">
+      <select id="hwKind"></select>
+      <input id="hwTitle" placeholder="Başlık (isteğe bağlı)">
+    </div>
+    <textarea id="hwText" placeholder="Saate gidecek mesaj… (500 karaktere kadar)"></textarea>
+    <div class="row">
+      <span class="muted" id="hwCount">0 / 500</span>
+      <button class="primary" id="hwNotify">Gönder</button>
+    </div>
+  </section>
+
+  <!-- Hava -->
+  <section class="card">
+    <h2><span class="em">⛅</span> Hava durumu <span class="pill" id="hwWSent"></span></h2>
+    <div class="row">
+      <div><div class="big" id="hwWTemp">--°</div><div class="muted" id="hwWCity">-</div></div>
+      <button class="primary" id="hwWeather">Saate gönder</button>
+    </div>
+    <div class="muted">Şehir Haylou sekmesindeki hava durumu kartından değişir; ikisi aynı şehri kullanır.</div>
+  </section>
+
+  <!-- Bul / Müzik -->
+  <section class="card">
+    <h2><span class="em">📳</span> Saati bul · Müzik</h2>
+    <div class="row">
+      <button class="primary" id="hwFindStart" data-feat="find">Saati titret</button>
+      <button id="hwFindStop" data-feat="find">Durdur</button>
+    </div>
+    <div class="muted">Saatte "telefonu bul" dersen bu panel çalar. Saatin müzik ekranındaki tuşlar bilgisayardaki müziği kontrol eder
+      (Haylou sekmesindeki "müzik ve ses kontrolü" ayarına bağlı).</div>
+    <div class="muted" id="hwMediaLast" style="margin-top:6px">Saatten gelen son komut: -</div>
+  </section>
+
+  <!-- Kadranlar -->
+  <section class="card">
+    <h2><span class="em">🎨</span> Kadranlar <button id="hwFaces" style="margin-left:auto" data-feat="faces">Saatten oku</button></h2>
+    <div class="results" id="hwFaceList"><div class="muted">"Saatten oku" ile saatteki kadranları listele, birine dokunup etkinleştir.</div></div>
+  </section>
+
+  <!-- Ayarlar -->
+  <section class="card wide" id="hwSettings">
+    <h2><span class="em">🛠️</span> Saat ayarları <span class="pill">Huawei Health'teki ayarlar</span></h2>
+    <div class="sgrid">
+      <div class="sub" data-hsec="general">
+        <h3>Genel</h3>
+        <label class="switch" data-feat="raise_wrist"><span>Bileği kaldırınca ekranı aç</span><input type="checkbox" data-k="raise_wrist"></label>
+        <label class="switch" data-feat="rotate"><span>Bileği çevirince bilgi değiştir</span><input type="checkbox" data-k="rotate"></label>
+        <label class="switch" data-feat="time24"><span>24 saat biçimi</span><input type="checkbox" data-k="time24"></label>
+        <div class="row" data-feat="wear"><span class="fit">Takıldığı kol</span>
+          <select data-k="wear"><option value="left">Sol</option><option value="right">Sağ</option></select></div>
+        <div class="row" data-feat="language"><span class="fit">Dil</span>
+          <select data-k="language"><option value="tr-TR">Türkçe</option><option value="en-US">English</option><option value="de-DE">Deutsch</option></select></div>
+        <button class="apply primary">Uygula</button>
+      </div>
+      <div class="sub" data-hsec="health">
+        <h3>Sağlık izleme</h3>
+        <label class="switch" data-feat="auto_hr"><span>Otomatik nabız ölçümü</span><input type="checkbox" data-k="auto_hr"></label>
+        <label class="switch" data-feat="continuous_hr"><span>Sürekli nabız (daha çok pil)</span><input type="checkbox" data-k="continuous_hr"></label>
+        <div class="row" data-feat="hr_high"><span class="fit">Yüksek nabız uyarısı</span><input type="number" data-k="hr_high" min="0" max="220" placeholder="0 = kapalı"></div>
+        <div class="row" data-feat="hr_low"><span class="fit">Düşük nabız uyarısı</span><input type="number" data-k="hr_low" min="0" max="100" placeholder="0 = kapalı"></div>
+        <label class="switch" data-feat="spo2"><span>Otomatik SpO₂ ölçümü</span><input type="checkbox" data-k="spo2_auto"></label>
+        <div class="row" data-feat="spo2_low"><span class="fit">Düşük SpO₂ uyarısı (%)</span><input type="number" data-k="spo2_low" min="0" max="99" placeholder="0 = kapalı"></div>
+        <label class="switch" data-feat="trusleep"><span>TruSleep (gelişmiş uyku)</span><input type="checkbox" data-k="trusleep"></label>
+        <label class="switch" data-feat="sleep_breath"><span>Uykuda solunum takibi</span><input type="checkbox" data-k="sleep_breath"></label>
+        <div class="muted" data-feat="stress">Otomatik stres ölçümü yalnızca kapatılabilir (açmak için Huawei'nin kalibrasyonu gerekir).</div>
+        <button class="apply primary">Uygula</button>
+      </div>
+      <div class="sub" data-hsec="dnd" data-feat="dnd">
+        <h3>Rahatsız etmeyin</h3>
+        <label class="switch"><span>Açık</span><input type="checkbox" data-k="enabled"></label>
+        <div class="row"><span class="fit">Başlangıç</span><input type="time" data-k="start"><span class="fit">Bitiş</span><input type="time" data-k="end"></div>
+        <div class="chips" data-days="days"></div>
+        <button class="apply primary">Uygula</button>
+      </div>
+      <div class="sub" data-hsec="reminder" data-feat="reminder">
+        <h3>Hareketsizlik uyarısı</h3>
+        <label class="switch"><span>Açık</span><input type="checkbox" data-k="enabled"></label>
+        <div class="row"><span class="fit">Her</span><select data-k="interval" data-type="int">
+          <option value="30">30 dk</option><option value="60">60 dk</option><option value="90">90 dk</option><option value="120">120 dk</option></select></div>
+        <div class="row"><span class="fit">Başlangıç</span><input type="time" data-k="start"><span class="fit">Bitiş</span><input type="time" data-k="end"></div>
+        <div class="chips" data-days="days"></div>
+        <button class="apply primary">Uygula</button>
+      </div>
+      <div class="sub" data-hsec="profile">
+        <h3>Profil ve hedef</h3>
+        <div class="row"><span class="fit">Boy (cm)</span><input type="number" data-k="height"><span class="fit">Kilo (kg)</span><input type="number" data-k="weight"></div>
+        <div class="row"><span class="fit">Doğum tarihi</span><input type="date" data-k="birthday"></div>
+        <div class="row"><span class="fit">Cinsiyet</span><select data-k="sex"><option value="male">Erkek</option><option value="female">Kadın</option></select></div>
+        <div class="row" data-feat="goal"><span class="fit">Günlük adım hedefi</span><input type="number" data-k="step_goal" step="500"></div>
+        <button class="apply primary">Uygula</button>
+      </div>
+      <div class="sub" data-feat="alarms">
+        <h3>Alarmlar <button id="hwAlarms" style="margin-left:auto;font-size:12px;padding:4px 10px">Saatten oku</button></h3>
+        <div id="hwAlarmList" class="muted">Saatte kurulu alarmları gösterir (panel alarm kurmaz).</div>
+      </div>
+      <div class="sub">
+        <h3>Panel</h3>
+        <label class="switch"><span>Otomatik bağlan</span><input type="checkbox" id="hwAuto"></label>
+        <label class="switch"><span>Hava durumunu 3 saatte bir gönder</span><input type="checkbox" id="hwAutoWeather"></label>
+        <label class="switch"><span>Adım/uyku verisini otomatik eşitle</span><input type="checkbox" id="hwAutoSync"></label>
+        <div class="muted">Saat Windows Bluetooth'ta eşleşmiş olmalı. Eşleşme anahtarı huawei_state.json dosyasında.</div>
+      </div>
+      <div class="sub danger">
+        <h3>Tehlikeli</h3>
+        <div class="muted">Fabrika ayarlarına döndürmek saatteki tüm verileri ve bu bilgisayarla eşleşmeyi siler.</div>
+        <button class="bad" id="hwReset">Fabrika ayarlarına döndür</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<main id="shared">
+  <section class="card wide">
+    <h2><span class="em">🧾</span> Bluetooth trafiği ve olaylar</h2>
+    <div id="log"></div>
+  </section>
+</main>
+<div id="toasts"></div>
+<div id="findOverlay"><div class="ring">📱</div><h2>Saat seni arıyor!</h2><button class="primary" id="btnFindClose">Buldum, sustur</button></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const ICON = {1:"☀️",2:"⛅",3:"☁️",4:"🌦️",5:"⛈️",6:"🌨️",7:"🌧️",8:"🌧️"};
+const wmo = w => [0,1].includes(w)?1: w==2?2: [3,45,48].includes(w)?3: [80,81,82].includes(w)?4:
+  [95,96,99].includes(w)?5: [56,57,66,67,71,73,75,77,85,86].includes(w)?6:7;
+const STATES = {connected:"Bağlı",disconnected:"Bağlı değil",scanning:"Saat aranıyor…",connecting:"Bağlanıyor…"};
+const DAYS = ["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
+let state = "disconnected", cfg = {}, hrData = [], closing = false;
+
+function toast(text, level){ const t=document.createElement("div"); t.className="toast "+(level||"");
+  t.textContent=text; $("toasts").append(t); setTimeout(()=>t.remove(), 4500); }
+
+async function api(path, body){
+  try{
+    const r = await fetch("/api/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+    const j = await r.json();
+    if(!j.ok){ toast(j.error,"error"); return null; }
+    return j.result;
+  }catch(e){ toast("Panel kapalı. Masaüstündeki \"Saat Paneli.bat\" ile tekrar aç.","error"); return null; }
+}
+function busy(btn, fn){ return async()=>{ btn.disabled=true; try{ await fn(); } finally{ btn.disabled=false; } }; }
+
+function setState(s){
+  state=s; $("dot").className="dot "+s; $("tabDotHaylou").className="dot "+s; $("stateText").textContent=STATES[s]||s;
+  $("btnConnect").style.display = s==="connected"?"none":""; $("btnDisconnect").style.display = s==="connected"?"":"none";
+}
+function setBattery(p){ if(p==null) return; $("bat").textContent=p+"%"; $("batBar").style.width=p+"%"; }
+function logLine(ev){
+  const el=$("log"), d=document.createElement("div");
+  if(ev.type==="log"){ d.className=ev.dir; d.textContent=`${ev.ts} ${ev.dir==="out"?"→":"←"} ${ev.hex}`; }
+  else { d.className="ev"; d.textContent=`${ev.ts} • ${ev.text}`; }
+  el.append(d); while(el.childElementCount>300) el.firstChild.remove(); el.scrollTop=el.scrollHeight;
+}
+function renderWeather(w){
+  if(!w) return;
+  $("wTemp").textContent = Math.round(w.current.temperature_2m)+"° "+ICON[wmo(w.current.weather_code)];
+  $("wCity").textContent = w.city+" · saatte \""+w.label+"\""; $("wSent").textContent = "gönderildi "+w.sent;
+  $("wDays").innerHTML = w.daily.time.map((t,i)=>{ const d=new Date(t);
+    return `<div class="day"><b>${i?DAYS[d.getDay()]:"Bugün"}</b><div class="i">${ICON[wmo(w.daily.weather_code[i])]}</div>
+      ${Math.round(w.daily.temperature_2m_max[i])}° <span class="muted">${Math.round(w.daily.temperature_2m_min[i])}°</span></div>`}).join("");
+}
+function renderCfg(){
+  $("cAuto").checked=!!cfg.auto_connect; $("cWeather").checked=!!cfg.auto_weather; $("cMedia").checked=!!cfg.media_keys;
+  $("wLabel").value=cfg.label||""; if(!$("wCity").textContent || $("wCity").textContent==="-") $("wCity").textContent=cfg.city;
+}
+function drawHr(){
+  const c=$("hrChart"), x=c.getContext("2d"); x.clearRect(0,0,c.width,c.height);
+  if(hrData.length<2) return;
+  const lo=Math.min(...hrData)-5, hi=Math.max(...hrData)+5;
+  x.strokeStyle="#ff6b81"; x.lineWidth=3; x.beginPath();
+  hrData.forEach((v,i)=>{ const px=i*(c.width/(Math.max(hrData.length,30)-1)), py=c.height-(v-lo)/(hi-lo)*c.height;
+    i?x.lineTo(px,py):x.moveTo(px,py); }); x.stroke();
+}
+
+// ---- websocket ----
+function connectWs(){
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = m => { const ev=JSON.parse(m.data);
+    switch(ev.type){
+      case "findphone": if(ev.state===false || (ev.state===null && ringTimer)) stopRing(); else startRing(); break;
+      case "shutter": toast("📸 Saatten deklanşör"); break;
+      case "snapshot": setState(ev.state); cfg=ev.config; renderCfg(); renderSettings(); setBattery(ev.info.battery);
+        if(!window._faceRestored){ window._faceRestored=true; restoreFace(cfg.face); }
+        $("fw").textContent=ev.info.firmware||"-"; renderWeather(ev.weather);
+        $("nKind").innerHTML = ev.notify_types.map(k=>`<option>${k}</option>`).join("");
+        ev.logs.forEach(logLine); renderHw(ev.hw); break;
+      case "hw_status": setHwState(ev.state); logLine({ts:ev.ts,text:"Huawei: "+(STATES[ev.state]||ev.state)}); break;
+      case "hw_info": setHwInfo(ev); applyFeatures(ev.features); break;
+      case "hw_battery": setHwBattery(ev.percent); break;
+      case "hw_weather": $("hwWSent").textContent="gönderildi "+ev.sent; $("hwWTemp").textContent=Math.round(ev.temp)+"°"; $("hwWCity").textContent=ev.city; break;
+      case "hw_activity": renderHwActivity(ev); break;
+      case "hw_hr": $("hwBpm").textContent=ev.bpm; hwLive.push([Date.now()/1000, ev.bpm]); if(hwLive.length>300) hwLive.shift(); drawHwCharts(); break;
+      case "hwlog": logLine(ev); break;
+      case "status": setState(ev.state); logLine({ts:ev.ts,text:"Durum: "+(STATES[ev.state]||ev.state)});
+        if(ev.state==="connected") api("battery"); break;
+      case "battery": setBattery(ev.percent); break;
+      case "face_progress": $("faceBar").style.width=ev.percent+"%"; $("faceNote").textContent=`Yükleniyor… %${ev.percent}`; break;
+      case "info": $("fw").textContent=ev.firmware||"-"; setBattery(ev.battery); break;
+      case "bind": logLine({ts:ev.ts,text:"Eşleşme: "+ev.text}); if(ev.code===4) toast("Saatin ekranındaki onaya dokun!"); break;
+      case "log": logLine(ev); break;
+      case "toast": toast(ev.text, ev.level); logLine({ts:ev.ts,text:ev.text}); break;
+      case "weather": renderWeather(ev); break;
+      case "hr": $("bpm").textContent=ev.bpm; hrData.push(ev.bpm); if(hrData.length>60) hrData.shift(); drawHr(); break;
+      case "media": $("mediaLast").textContent=$("hwMediaLast").textContent="Saatten gelen son komut: "+({playpause:"⏯ çal/durdur",next:"⏭ sonraki",prev:"⏮ önceki",volup:"🔊 ses +",voldown:"🔉 ses −"}[ev.action]);
+        { const b=document.querySelector(`.media [data-a="${ev.action}"]`); if(b){ b.classList.add("flash"); setTimeout(()=>b.classList.remove("flash"),400); } } break;
+    }
+  };
+  ws.onclose = () => { if(closing) return; setState("disconnected"); $("stateText").textContent="Panel kapalı";
+    setTimeout(connectWs, 2000); };
+}
+
+// ---- controls ----
+$("btnConnect").onclick = busy($("btnConnect"), async()=>{ cfg.auto_connect=true; await api("config",{auto_connect:true}); renderCfg();
+  const r=await api("connect"); if(r){ $("fw").textContent=r.firmware||"-"; toast("Saate bağlandı"); } });
+$("btnDisconnect").onclick = busy($("btnDisconnect"), async()=>{ await api("disconnect"); cfg.auto_connect=false; renderCfg();
+  toast("Bağlantı kesildi, saat artık telefona bağlanabilir"); });
+$("btnQuit").onclick = async()=>{ if(!confirm("Panel kapatılsın mı? Saat bağlantısı da kesilir.")) return;
+  closing=true; await api("shutdown");
+  document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:8px">'+
+    '<h2>Panel kapatıldı 👋</h2><div class="muted">Bu sekmeyi kapatabilirsin. Tekrar açmak için masaüstündeki "Saat Paneli.bat".</div></div>'; };
+$("btnTime").onclick = busy($("btnTime"), async()=>{ const r=await api("time"); if(r) toast(r.ok?"Saat ayarlandı: "+r.time:"Saat cevap vermedi", r.ok?"":"error"); });
+$("nText").oninput = ()=>{ $("nCount").textContent = [...$("nText").value].length+" / 127"; };
+$("btnNotify").onclick = busy($("btnNotify"), async()=>{ const r=await api("notify",{kind:$("nKind").value,title:$("nTitle").value,text:$("nText").value});
+  if(r){ toast("Bildirim saate gitti"); $("nText").value=""; $("nCount").textContent="0 / 127"; } });
+$("btnSteps").onclick = busy($("btnSteps"), async()=>{ const r=await api("steps"); if(r){ $("stTotal").textContent=r.total.toLocaleString("tr");
+  $("stWalk").textContent=r.walk.toLocaleString("tr"); $("stRun").textContent=r.run.toLocaleString("tr"); } });
+$("btnHr").onclick = busy($("btnHr"), async()=>{ hrData=[]; drawHr(); $("bpm").textContent="…"; const r=await api("hr");
+  if(r) toast("Nabız ölçümü başladı. Saat bileğinde olmalı."); });
+$("btnWeather").onclick = busy($("btnWeather"), async()=>{ const r=await api("weather"); if(r){ renderWeather(r); toast("Hava durumu saate gitti"); } });
+$("btnSearch").onclick = busy($("btnSearch"), async()=>{ const r=await api("geocode",{q:$("wSearch").value}); const box=$("wResults"); box.innerHTML="";
+  (r||[]).forEach(p=>{ const b=document.createElement("button"); b.textContent=`${p.name} — ${p.admin}, ${p.country}`;
+    b.onclick=async()=>{ const label=p.name.slice(0,4); cfg=await api("config",{city:p.name,lat:p.lat,lon:p.lon,label}); renderCfg(); box.innerHTML="";
+      $("wCity").textContent=p.name; if(state==="connected"){ const w=await api("weather"); if(w){ renderWeather(w); toast(p.name+" hava durumu saate gitti"); } } else toast(p.name+" kaydedildi"); };
+    box.append(b); }); if(r && !r.length) toast("Sonuç bulunamadı","error"); });
+$("wSearch").onkeydown = e=>{ if(e.key==="Enter") $("btnSearch").click(); };
+$("btnLabel").onclick = async()=>{ cfg=await api("config",{label:$("wLabel").value}); renderCfg(); toast("Kaydedildi"); };
+for(const [id,key] of [["cAuto","auto_connect"],["cWeather","auto_weather"],["cMedia","media_keys"]])
+  $(id).onchange = async()=>{ cfg = await api("config",{[key]:$(id).checked}) || cfg; };
+// ---- watch settings ----
+const DAYNAMES = [["Pzt",1],["Sal",2],["Çar",3],["Per",4],["Cum",5],["Cmt",6],["Paz",0]];
+function secValues(sec){ const s=cfg.settings||{};
+  if(sec==="general") return {hour24:s.hour24, metric:s.metric, language:s.language, ...s.profile};
+  if(sec==="profile") return s.profile||{};
+  if(sec==="hr") return {hr_auto:s.hr_auto, ...s.profile};
+  return s[sec]||{}; }
+function renderSettings(){
+  if(!cfg.settings) return;
+  document.querySelectorAll("#watchSettings .sub[data-sec]").forEach(box=>{
+    const v=secValues(box.dataset.sec);
+    box.querySelectorAll("[data-k]").forEach(el=>{ const x=v[el.dataset.k]; if(x===undefined) return;
+      if(el.type==="checkbox") el.checked=!!x; else el.value=String(x); }); });
+  $("alarmRows").innerHTML = (cfg.settings.alarms||[]).map((a,i)=>`
+    <div class="alarm" data-slot="${i+1}">
+      <div class="top"><b>Alarm ${i+1}</b><input type="checkbox" class="aEn" ${a.enabled?"checked":""} title="Açık">
+        <input type="time" class="aTime" value="${a.time}"><button class="aSave">Kaydet</button></div>
+      <div class="chips">${DAYNAMES.map(([n,d])=>`<span class="chip ${a.days.includes(d)?"on":""}" data-d="${d}">${n}</span>`).join("")}</div>
+      <div class="muted">${a.days.length?"":"Gün seçmezsen alarm bir kez çalar."}</div>
+    </div>`).join("");
+  document.querySelectorAll("#alarmRows .chip").forEach(c=>c.onclick=()=>c.classList.toggle("on"));
+  document.querySelectorAll("#alarmRows .aSave").forEach(btn=>btn.onclick=busy(btn,async()=>{
+    const row=btn.closest(".alarm"), slot=+row.dataset.slot;
+    const data={enabled:row.querySelector(".aEn").checked, time:row.querySelector(".aTime").value,
+      days:[...row.querySelectorAll(".chip.on")].map(c=>+c.dataset.d)};
+    const r=await api("settings_apply",{section:"alarm",slot,data});
+    if(r){ cfg.settings=r; toast(`Alarm ${slot} ${data.enabled?"kuruldu: "+data.time:"kapatıldı"}`); } }));
+}
+document.querySelectorAll("#watchSettings .sub[data-sec] .apply").forEach(btn=>{
+  btn.onclick = busy(btn, async()=>{
+    const box=btn.closest(".sub"), data={};
+    box.querySelectorAll("[data-k]").forEach(el=>{ const k=el.dataset.k;
+      if(el.type==="checkbox") data[k]=el.checked;
+      else if(el.dataset.type==="bool") data[k]=el.value==="true";
+      else if(el.type==="number"||el.dataset.type==="int") data[k]=Number(el.value||0);
+      else data[k]=el.value; });
+    const r=await api("settings_apply",{section:box.dataset.sec,data});
+    if(r){ cfg.settings=r; renderSettings(); toast("Saate uygulandı: "+box.querySelector("h3").firstChild.textContent.trim()); } }); });
+$("btnReadSw").onclick = busy($("btnReadSw"), async()=>{ const r=await api("settings_read");
+  if(r){ cfg.settings=r.settings; renderSettings(); const s=r.switches;
+    toast(`Saatten okundu: bilek ${s.raise_wrist?"açık":"kapalı"}, hareketsizlik ${s.sedentary?"açık":"kapalı"}, rahatsız etmeyin ${s.dnd?"açık":"kapalı"}`); } });
+$("btnFindStart").onclick = busy($("btnFindStart"), async()=>{ if(await api("findwatch",{start:true})) toast("Saat titriyor 📳"); });
+$("btnFindStop").onclick = ()=>api("findwatch",{start:false});
+$("btnPowerOff").onclick = async()=>{ if(prompt('Saat kapatılacak. Onaylamak için EVET yaz.')!=="EVET") return;
+  if(await api("danger",{action:"poweroff",confirm:"EVET"})) toast("Saat kapatılıyor"); };
+$("btnReset").onclick = async()=>{ if(prompt('DİKKAT: Saat fabrika ayarlarına dönecek, içindeki tüm veriler silinecek.\nOnaylamak için EVET yaz.')!=="EVET") return;
+  if(await api("danger",{action:"reset",confirm:"EVET"})) toast("Fabrika ayarlarına dönülüyor"); };
+
+// ---- find phone (watch -> panel) ----
+let ringCtx=null, ringTimer=null;
+function startRing(){ $("findOverlay").style.display="flex"; if(ringTimer) return;
+  ringCtx = ringCtx || new (window.AudioContext||window.webkitAudioContext)();
+  const beep=()=>{ [0,0.25].forEach(t=>{ const o=ringCtx.createOscillator(), g=ringCtx.createGain();
+    o.frequency.value=t?1320:880; g.gain.value=0.25; o.connect(g); g.connect(ringCtx.destination);
+    o.start(ringCtx.currentTime+t); o.stop(ringCtx.currentTime+t+0.2); }); };
+  beep(); ringTimer=setInterval(beep,900); }
+function stopRing(){ $("findOverlay").style.display="none"; clearInterval(ringTimer); ringTimer=null; }
+$("btnFindClose").onclick = ()=>{ stopRing(); fetch("/api/hw_findphone_stop",{method:"POST"}).catch(()=>{}); };
+
+// ---- tabs ----
+function showTab(name){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.dataset.tab===name));
+  document.querySelectorAll(".tabpage").forEach(p=>p.hidden = p.id!=="tab-"+name);
+  document.body.classList.toggle("hw", name==="huawei"); localStorage.setItem("tab", name);
+  if(name==="huawei"){ drawHwCharts(); }
+}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>showTab(t.dataset.tab));
+
+// ---- Huawei ----
+let hwFeatures=null, hwAct=null, hwLive=[];
+function setHwState(s){ $("hwDot").className="dot "+s; $("tabDotHuawei").className="dot "+s; $("hwStateText").textContent=STATES[s]||s;
+  $("hwConnect").style.display = s==="connected"?"none":""; $("hwDisconnect").style.display = s==="connected"?"":"none";
+  $("hwConnect").disabled = s==="connecting"; }
+function setHwBattery(p){ if(p==null) return; $("hwBat").textContent=p+"%"; $("hwBatBar").style.width=p+"%"; }
+function setHwInfo(i){ if(!i) return; $("hwFw").textContent=i.software||"-"; setHwBattery(i.battery);
+  $("hwSerial").textContent = i.serial ? "Seri no: "+i.serial : ""; $("hwModel").textContent = i.name ? "· "+i.name : ""; }
+function applyFeatures(f){ hwFeatures=f; if(!f) return;
+  document.querySelectorAll("#tab-huawei [data-feat]").forEach(el=>{ const ok = f[el.dataset.feat]!==false;
+    el.style.opacity = ok?"":".4"; el.title = ok?"":"Bu saat bu özelliği desteklemiyor";
+    el.querySelectorAll("input,select,button").forEach(x=>x.disabled=!ok); if(el.tagName==="BUTTON") el.disabled=!ok; }); }
+const fmtMin = m => m==null?"-": `${Math.floor(m/60)} sa ${m%60} dk`;
+function canvasCtx(id){ const c=$(id), x=c.getContext("2d"); x.clearRect(0,0,c.width,c.height); return [c,x]; }
+function drawBarsTo(id, vals, labels, color, hi){
+  const [c,x]=canvasCtx(id); const n=vals.length, max=Math.max(1,...vals), bw=c.width/n, top=labels?18:4, bot=labels?22:4;
+  x.font="20px Segoe UI"; x.textAlign="center";
+  vals.forEach((v,i)=>{ const h=(c.height-top-bot)*v/max; x.fillStyle = (hi!=null && i===hi)? "#ffcf70" : color;
+    x.beginPath(); x.roundRect(i*bw+bw*.15, c.height-bot-h, bw*.7, Math.max(h,2), 4); x.fill();
+    if(labels){ x.fillStyle="#8b97a7"; x.fillText(labels[i], i*bw+bw/2, c.height-2);
+      if(v){ x.fillStyle="#e6edf3"; x.fillText(v>=1000?(v/1000).toFixed(1)+"k":v, i*bw+bw/2, c.height-bot-h-4); } } });
+}
+function drawHwCharts(){
+  const a=hwAct; if(!a) return;
+  const hr=new Date().getHours();
+  drawBarsTo("hwHourly", a.hourly||[], null, "#e8414b", hr);
+  const DN=["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
+  const wk=a.week||[]; drawBarsTo("hwWeek", wk.map(d=>d.steps), wk.map((d,i)=>i===wk.length-1?"Bugün":DN[new Date(d.date).getDay()]), "#e8414b", wk.length-1);
+  if(wk.length){ const avg=Math.round(wk.reduce((s,d)=>s+d.steps,0)/wk.length); $("hwWeekAvg").textContent=`Günlük ortalama ${avg.toLocaleString("tr")} adım · hedef ${(a.goal||0).toLocaleString("tr")}`; }
+  // heart rate: stored samples + live
+  { const [c,x]=canvasCtx("hwHrChart"); const pts=(a.hr||[]).concat(hwLive); if(pts.length>1){
+      const t0=pts[0][0], t1=pts[pts.length-1][0]||t0+1, vs=pts.map(p=>p[1]), lo=Math.min(...vs)-5, hi=Math.max(...vs)+5;
+      x.strokeStyle="#ff6b81"; x.lineWidth=3; x.beginPath();
+      pts.forEach((p,i)=>{ const px=(p[0]-t0)/Math.max(1,t1-t0)*c.width, py=c.height-(p[1]-lo)/(hi-lo)*c.height; i?x.lineTo(px,py):x.moveTo(px,py); }); x.stroke(); } }
+  // sleep timeline
+  { const [c,x]=canvasCtx("hwSleepChart"); const s=a.sleep; if(s && s.blocks.length){
+      const t0=s.blocks[0][0], t1=Math.max(...s.blocks.map(b=>b[1]));
+      s.blocks.forEach(([b,e,t])=>{ x.fillStyle = t===7?"#7c5cff":"#58a6ff"; const y=t===7?30:8;
+        x.fillRect((b-t0)/(t1-t0)*c.width, y, Math.max(2,(e-b)/(t1-t0)*c.width), 22); }); } }
+}
+function renderHwActivity(a){ if(!a) return; hwAct=a; const t=a.totals;
+  if(t){ $("hwStepsTxt").textContent=t.steps.toLocaleString("tr"); $("hwKcal").textContent=t.kcal+" kcal";
+    $("hwDist").textContent=(t.dist/1000).toFixed(2)+" km";
+    $("hwRing").setAttribute("stroke-dashoffset", 314*(1-Math.min(1,t.steps/(a.goal||8000)))); }
+  $("hwGoalTxt").textContent="hedef "+(a.goal||8000).toLocaleString("tr");
+  if(a.synced) $("hwSynced").textContent="eşitlendi "+a.synced;
+  if(a.last_hr && !hwLive.length){ $("hwBpm").textContent=a.last_hr.bpm; $("hwBpmAt").textContent="· "+a.last_hr.at; }
+  const s=a.sleep; if(s){ $("hwSleepTotal").textContent=fmtMin(s.total); $("hwSleepRange").textContent=s.start+" – "+s.end;
+    $("hwDeep").textContent=fmtMin(s.deep); $("hwLight").textContent=fmtMin(s.light); }
+  else { $("hwSleepTotal").textContent="Kayıt yok"; }
+  if(!$("tab-huawei").hidden) drawHwCharts(); }
+const HDAYS=[["Pzt",1],["Sal",2],["Çar",3],["Per",4],["Cum",5],["Cmt",6],["Paz",0]];
+function renderHwSettings(){ const s=(cfg.huawei||{}).settings; if(!s) return;
+  document.querySelectorAll("#hwSettings .sub[data-hsec]").forEach(box=>{ const v=s[box.dataset.hsec]||{};
+    box.querySelectorAll("[data-k]").forEach(el=>{ const x=v[el.dataset.k]; if(x===undefined) return;
+      if(el.type==="checkbox") el.checked=!!x; else el.value=String(x); });
+    box.querySelectorAll("[data-days]").forEach(ch=>{ const days=v[ch.dataset.days]||[];
+      ch.innerHTML=HDAYS.map(([n,d])=>`<span class="chip ${days.includes(d)?"on":""}" data-d="${d}">${n}</span>`).join("");
+      ch.querySelectorAll(".chip").forEach(c=>c.onclick=()=>c.classList.toggle("on")); }); });
+  const hc=cfg.huawei; $("hwAuto").checked=!!hc.auto_connect; $("hwAutoWeather").checked=!!hc.auto_weather; $("hwAutoSync").checked=hc.auto_sync!==false; }
+document.querySelectorAll("#hwSettings .sub[data-hsec] .apply").forEach(btn=>{
+  btn.onclick = busy(btn, async()=>{ const box=btn.closest(".sub"), data={};
+    box.querySelectorAll("[data-k]").forEach(el=>{ const k=el.dataset.k;
+      if(el.type==="checkbox") data[k]=el.checked; else if(el.type==="number"||el.dataset.type==="int") data[k]=Number(el.value||0); else data[k]=el.value; });
+    box.querySelectorAll("[data-days]").forEach(ch=> data[ch.dataset.days]=[...ch.querySelectorAll(".chip.on")].map(c=>+c.dataset.d));
+    const r=await api("hw_settings_apply",{section:box.dataset.hsec,data});
+    if(r){ cfg.huawei.settings=r.settings; toast("Huawei saate uygulandı: "+r.sent.join(", ")); } }); });
+function renderHw(h){ if(!h) return; setHwState(h.state); setHwInfo(h.info); applyFeatures(h.features);
+  if(h.weather_sent) $("hwWSent").textContent="gönderildi "+h.weather_sent;
+  if(h.weather){ $("hwWTemp").textContent=Math.round(h.weather.temp)+"°"; }
+  $("hwKind").innerHTML = h.kinds.map(k=>`<option>${k}</option>`).join("");
+  $("hwWCity").textContent = cfg.city||"-"; renderHwSettings(); renderHwActivity(h.activity); }
+$("hwConnect").onclick = busy($("hwConnect"), async()=>{ $("hwAuto").checked=true; await api("hw_connect"); });
+$("hwDisconnect").onclick = busy($("hwDisconnect"), async()=>{ if(await api("hw_disconnect")){ $("hwAuto").checked=false;
+  toast("Huawei bağlantısı kesildi"); } });
+$("hwTime").onclick = busy($("hwTime"), async()=>{ const r=await api("hw_time"); if(r) toast("Huawei saat ayarlandı: "+r); });
+$("hwBatBtn").onclick = busy($("hwBatBtn"), async()=>{ await api("hw_battery"); });
+$("hwSync").onclick = busy($("hwSync"), async()=>{ $("hwSynced").textContent="eşitleniyor…"; const r=await api("hw_activity",{sync:true}); if(r) toast("Huawei verileri eşitlendi"); });
+$("hwWeather").onclick = busy($("hwWeather"), async()=>{ if(await api("hw_weather")) toast("Hava durumu Huawei saate gitti"); });
+$("hwText").oninput = ()=>{ $("hwCount").textContent=[...$("hwText").value].length+" / 500"; };
+$("hwNotify").onclick = busy($("hwNotify"), async()=>{
+  const r=await api("hw_notify",{kind:$("hwKind").value,title:$("hwTitle").value,text:$("hwText").value});
+  if(r){ toast("Bildirim Huawei saate gitti"); $("hwText").value=""; $("hwCount").textContent="0 / 500"; } });
+let hwHrTimer=null;
+$("hwHrStart").onclick = busy($("hwHrStart"), async()=>{ if(!await api("hw_hr",{start:true})) return; hwLive=[]; $("hwBpm").textContent="…"; $("hwBpmAt").textContent="· canlı";
+  $("hwHrStart").style.display="none"; $("hwHrStop").style.display=""; toast("Canlı nabız başladı, saat bileğinde olmalı");
+  clearTimeout(hwHrTimer); hwHrTimer=setTimeout(()=>$("hwHrStop").click(), 120000); });
+$("hwHrStop").onclick = async()=>{ clearTimeout(hwHrTimer); await api("hw_hr",{start:false}); $("hwHrStop").style.display="none"; $("hwHrStart").style.display=""; };
+$("hwFindStart").onclick = busy($("hwFindStart"), async()=>{ if(await api("hw_find",{start:true})) toast("Huawei saat titriyor 📳"); });
+$("hwFindStop").onclick = ()=>api("hw_find",{start:false});
+function renderFaces(list){ const box=$("hwFaceList"); box.innerHTML="";
+  if(!list.length){ box.innerHTML='<div class="muted">Kadran bulunamadı</div>'; return; }
+  list.forEach(f=>{ const b=document.createElement("button"); b.textContent=(f.current?"✅ ":"")+f.name+(f.factory?" · hazır":"");
+    b.onclick=busy(b, async()=>{ const r=await api("hw_face_set",{file:f.file,version:f.version}); if(r){ renderFaces(r); toast(f.name+" kadranı etkin"); } });
+    box.append(b); }); }
+$("hwFaces").onclick = busy($("hwFaces"), async()=>{ const r=await api("hw_faces"); if(r) renderFaces(r); });
+$("hwAlarms").onclick = busy($("hwAlarms"), async()=>{ const r=await api("hw_alarms"); if(!r) return;
+  const DM=["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+  $("hwAlarmList").innerHTML = r.length ? r.map(a=>`<div class="switch"><span>${a.enabled?"🔔":"🔕"} <b>${a.time}</b> ${a.name}</span>
+    <span class="muted">${a.mask===0x7F?"her gün":DM.filter((_,i)=>a.mask&(1<<i)).join(" ")||"bir kez"}</span></div>`).join("") : "Saatte alarm yok."; });
+$("hwReset").onclick = async()=>{ if(prompt('DİKKAT: Huawei saat fabrika ayarlarına dönecek, tüm veriler ve bu bilgisayarla eşleşme silinecek.\nOnaylamak için EVET yaz.')!=="EVET") return;
+  if(await api("hw_reset",{confirm:"EVET"})) toast("Huawei saat fabrika ayarlarına dönüyor"); };
+for(const [id,key] of [["hwAuto","auto_connect"],["hwAutoWeather","auto_weather"],["hwAutoSync","auto_sync"]])
+  $(id).onchange = async()=>{ const r=await api("hw_config",{[key]:$(id).checked}); if(r) Object.assign(cfg.huawei,r); };
+document.querySelectorAll(".media button").forEach(b=> b.onclick=()=>api("media_test",{action:b.dataset.a}));
+$("btnFace").onclick = busy($("btnFace"), async()=>{ const r=await api("face_info"); if(r) $("faceInfo").textContent =
+  `Ekran ${r.width}×${r.height} · kadran alanı ${(r.max_bytes/1048576).toFixed(1)} MB · yüklü özel kadran: ${r.current==="ffffffff"?"yok":r.current}`; });
+
+let faceImgData = null;
+$("fImg").onchange = ()=>{ const f=$("fImg").files[0]; if(!f) return; const rd=new FileReader();
+  rd.onload=()=>{ faceImgData=rd.result; facePreview(); }; rd.readAsDataURL(f); };
+$("fImgClear").onclick = ()=>{ faceImgData=null; $("fImg").value=""; facePreview(); };
+$("fTheme").addEventListener("change", ()=>{ $("fCustom").style.display = $("fTheme").value ? "none" : "block"; });
+document.querySelectorAll("#fWidgets input").forEach(c=> c.onchange=facePreview);
+let faceOffsets = {};
+const GROUP_TR = {time:"Saat",week:"Gün adı",date:"Tarih",steps:"Adım",hr:"Nabız",bt:"Bluetooth",battery:"Pil",weather:"Hava"};
+function showOffsets(){
+  const parts = Object.entries(faceOffsets).filter(([g,v])=>v[0]||v[1])
+    .map(([g,v])=>`${GROUP_TR[g]}: ${v[0]>0?"+":""}${v[0]} yatay, ${v[1]>0?"+":""}${v[1]} dikey`);
+  $("fPosInfo").textContent = parts.length ? parts.join(" · ") : "kaydırma yok";
+}
+let prevTimer=null;
+function schedulePreview(){ clearTimeout(prevTimer); prevTimer=setTimeout(facePreview, 250); }
+document.querySelectorAll("[data-mv]").forEach(b=> b.onclick=()=>{
+  const [dx,dy]=b.dataset.mv.split(",").map(Number), s=+$("fStep").value, g=$("fGroup").value;
+  const v=faceOffsets[g]||[0,0]; faceOffsets[g]=[v[0]+dx*s, v[1]+dy*s]; showOffsets(); schedulePreview(); });
+$("fPosReset").onclick=()=>{ delete faceOffsets[$("fGroup").value]; showOffsets(); schedulePreview(); };
+$("fPosResetAll").onclick=()=>{ faceOffsets={}; showOffsets(); schedulePreview(); };
+function restoreFace(f){ if(!f) return;
+  if(f.theme!==undefined){ $("fTheme").value=f.theme; $("fCustom").style.display=f.theme?"none":"block"; }
+  ["c1:fC1","c2:fC2","color:fCol","layout:fLayout","date_order:fDate"].forEach(p=>{ const [k,id]=p.split(":"); if(f[k]) $(id).value=f[k]; });
+  if(f.widgets) document.querySelectorAll("#fWidgets input").forEach(c=> c.checked=f.widgets.includes(c.value));
+  faceOffsets = f.offsets||{}; showOffsets(); facePreview(); }
+function faceBody(){ return {theme:$("fTheme").value, image:faceImgData, offsets:faceOffsets,
+  widgets:[...document.querySelectorAll("#fWidgets input:checked")].map(c=>c.value), c1:$("fC1").value, c2:$("fC2").value, color:$("fCol").value,
+  layout:$("fLayout").value, date_order:$("fDate").value}; }
+async function facePreview(){ const r=await api("face_preview", faceBody()); if(!r) return;
+  $("faceImg").src=r.png; $("faceImg").style.display="block"; $("faceEmpty").style.display="none";
+  $("faceNote").textContent=`Dosya boyutu: ${(r.size/1024).toFixed(0)} KB · yükleme 2-4 dakika sürer, panelden ayrılma.`; }
+["fC1","fC2","fCol","fLayout","fDate"].forEach(id=> $(id).onchange=facePreview);
+$("fTheme").addEventListener("change", facePreview);
+$("btnFacePrev").onclick = busy($("btnFacePrev"), facePreview);
+$("btnFaceUp").onclick = busy($("btnFaceUp"), async()=>{
+  if(!confirm("Bu kadran saate yüklensin mi? Yükleme sırasında saatten uzaklaşma.")) return;
+  $("faceBar").style.width="0";
+  const r=await api("face_upload", {...faceBody(), confirm:"EVET"});
+  if(r){ $("faceBar").style.width="100%"; $("faceNote").textContent="✅ Kadran yüklendi. Saatte kadran seçiminden özel kadranı seç."; }
+  else { $("faceBar").style.width="0"; $("faceNote").textContent="❌ Yükleme tamamlanamadı (saat geçici olarak varsayılan kadrana döner). Tekrar \"Saate yükle\"ye bas."; }
+});
+
+function tick(){ const n=new Date(); $("clock").textContent=$("hwClock").textContent=n.toLocaleTimeString("tr",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  $("date").textContent=$("hwDate").textContent=n.toLocaleDateString("tr",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); }
+setInterval(tick,1000); setState("disconnected"); setHwState("disconnected"); showTab(localStorage.getItem("tab")||"haylou"); connectWs();
+try { tick(); } catch(e) { console.error(e); }
+</script>
+</body>
+</html>

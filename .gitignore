@@ -1,0 +1,32 @@
+# ---- personal / secret: never commit ----
+# Huawei pairing key (androidId + auth key)
+**/huawei_state.json
+# APK signing key and its password
+**/*.jks
+**/*.keystore
+**/keystore-parola.txt
+# local paths, location, health data
+**/local.properties
+android/assets/local_defaults.json
+app/config.json
+app/huawei_data.json
+
+# ---- build output ----
+android/build/
+android/.gradle/
+**/*.apk
+**/*.aab
+
+# ---- Python ----
+app/.venv/
+**/__pycache__/
+*.pyc
+
+# ---- IDE ----
+.idea/
+**/.idea/
+*.iml
+
+# ---- OS ----
+Thumbs.db
+desktop.ini

@@ -1,0 +1,52 @@
+// Android Studio project for Saat Paneli (single module, sources kept in src/ res/ assets/).
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+
+android {
+    namespace 'com.saatpaneli'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.saatpaneli'
+        minSdk 31
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    // Same key as "Saat Paneli.apk", so either install updates the other
+    signingConfigs {
+        saat {
+            def pw = file('keystore-parola.txt').text.trim()
+            storeFile file('saatpaneli.jks')
+            storePassword pw
+            keyAlias 'saat'
+            keyPassword pw
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig signingConfigs.saat }
+        release {
+            signingConfig signingConfigs.saat
+            minifyEnabled false
+        }
+    }
+
+    lint { abortOnError false }
+}

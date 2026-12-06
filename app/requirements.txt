@@ -1,0 +1,4 @@
+bleak>=0.22
+aiohttp>=3.9
+pillow>=10
+cryptography>=42
