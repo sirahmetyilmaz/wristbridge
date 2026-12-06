@@ -1,6 +1,8 @@
-# Saat Paneli
+# wristbridge
 
-Huawei Watch Fit 2 ve Haylou Solar (LS05) saatlerini üretici uygulaması olmadan yöneten kişisel proje.
+> Control Huawei Watch Fit 2 & Haylou Solar without vendor apps — notifications, calls, music, weather and custom watch faces. Reverse-engineered BLE/RFCOMM protocols, Android (Java).
+
+Huawei Watch Fit 2 ve Haylou Solar (LS05) saatlerini üretici uygulaması olmadan yöneten kişisel proje. Uygulamanın telefondaki adı **Saat Paneli**.
 
 ## İçerik
 
