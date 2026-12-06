@@ -124,7 +124,7 @@
     <button class="primary" id="btnConnect">Bağlan</button>
     <button id="btnDisconnect">Bağlantıyı kes</button>
   </div>
-  <!-- Durum -->
+  <!-- Status -->
   <section class="card">
     <h2><span class="em">⌚</span> Saat</h2>
     <div class="big" id="clock">--:--</div>
@@ -138,7 +138,7 @@
     </div>
   </section>
 
-  <!-- Bildirim -->
+  <!-- Notification -->
   <section class="card">
     <h2><span class="em">🔔</span> Bildirim gönder</h2>
     <div class="row">
@@ -152,7 +152,7 @@
     </div>
   </section>
 
-  <!-- Sağlık -->
+  <!-- Health -->
   <section class="card">
     <h2><span class="em">❤️</span> Sağlık</h2>
     <div class="hr"><span class="heart">♥</span><span id="bpm">--</span><small>bpm</small></div>
@@ -168,7 +168,7 @@
     </div>
   </section>
 
-  <!-- Hava -->
+  <!-- Weather -->
   <section class="card">
     <h2><span class="em">⛅</span> Hava durumu <span class="pill" id="wSent"></span></h2>
     <div class="row">
@@ -188,7 +188,7 @@
     </div>
   </section>
 
-  <!-- Müzik -->
+  <!-- Music -->
   <section class="card">
     <h2><span class="em">🎵</span> Müzik kontrolü</h2>
     <div class="muted">Saatteki müzik ekranından çal/durdur, ileri, geri tuşlarına bastığında bilgisayardaki müzik (Spotify, YouTube…) kontrol edilir.</div>
@@ -200,7 +200,7 @@
     <div class="muted" style="text-align:center;margin-top:6px" id="mediaLast">Saatten gelen son komut: -</div>
   </section>
 
-  <!-- Panel ayarları -->
+  <!-- Panel settings -->
   <section class="card">
     <h2><span class="em">⚙️</span> Panel ayarları</h2>
     <label class="switch"><span>Otomatik bağlan</span><input type="checkbox" id="cAuto"></label>
@@ -209,7 +209,7 @@
     <div class="muted" style="margin-top:8px">Saatin kendi ayarları aşağıdaki "Saat ayarları" bölümünde.</div>
   </section>
 
-  <!-- Saat ayarları -->
+  <!-- Watch settings -->
   <section class="card wide" id="watchSettings">
     <h2><span class="em">🛠️</span> Saat ayarları
       <span class="pill">resmi uygulamadaki ayarlar</span>
@@ -294,7 +294,7 @@
     </div>
   </section>
 
-  <!-- Kadran -->
+  <!-- Watch face -->
   <section class="card">
     <h2><span class="em">🎨</span> Kadran <span class="pill">deneysel</span></h2>
     <div class="face-preview" id="facePrev" style="width:240px;height:240px"><img id="faceImg" style="width:100%;height:100%;display:none" alt=""><div class="muted" id="faceEmpty">önizleme</div></div>
@@ -364,7 +364,7 @@
     <button id="hwDisconnect" style="display:none">Bağlantıyı kes</button>
   </div>
 
-  <!-- Durum -->
+  <!-- Status -->
   <section class="card">
     <h2><span class="em">⌚</span> Saat</h2>
     <div class="big" id="hwClock">--:--</div>
@@ -380,7 +380,7 @@
     </div>
   </section>
 
-  <!-- Aktivite -->
+  <!-- Activity -->
   <section class="card">
     <h2><span class="em">👟</span> Bugün <span class="pill" id="hwSynced">eşitlenmedi</span>
       <button id="hwSync" style="margin-left:auto" title="Saatteki adım, nabız ve uyku kayıtlarını çeker">Eşitle</button></h2>
@@ -401,7 +401,7 @@
     <canvas id="hwHourly" width="600" height="120"></canvas>
   </section>
 
-  <!-- Nabız -->
+  <!-- Heart rate -->
   <section class="card">
     <h2><span class="em">❤️</span> Nabız</h2>
     <div class="hr"><span class="heart">♥</span><span id="hwBpm">--</span><small>bpm</small><small id="hwBpmAt"></small></div>
@@ -413,7 +413,7 @@
     <div class="muted">Grafik: son 24 saatte saatin kaydettiği nabızlar. Canlı ölçümde saat bileğinde olmalı.</div>
   </section>
 
-  <!-- Uyku -->
+  <!-- Sleep -->
   <section class="card">
     <h2><span class="em">🌙</span> Uyku <span class="pill" id="hwSleepRange"></span></h2>
     <div class="big" id="hwSleepTotal">-</div>
@@ -424,14 +424,14 @@
     </div>
   </section>
 
-  <!-- Hafta -->
+  <!-- Week -->
   <section class="card">
     <h2><span class="em">📊</span> Son 7 gün</h2>
     <canvas id="hwWeek" width="600" height="170"></canvas>
     <div class="muted" id="hwWeekAvg"></div>
   </section>
 
-  <!-- Bildirim -->
+  <!-- Notification -->
   <section class="card">
     <h2><span class="em">🔔</span> Bildirim gönder</h2>
     <div class="row">
@@ -445,7 +445,7 @@
     </div>
   </section>
 
-  <!-- Hava -->
+  <!-- Weather -->
   <section class="card">
     <h2><span class="em">⛅</span> Hava durumu <span class="pill" id="hwWSent"></span></h2>
     <div class="row">
@@ -455,7 +455,7 @@
     <div class="muted">Şehir Haylou sekmesindeki hava durumu kartından değişir; ikisi aynı şehri kullanır.</div>
   </section>
 
-  <!-- Bul / Müzik -->
+  <!-- Find / Music -->
   <section class="card">
     <h2><span class="em">📳</span> Saati bul · Müzik</h2>
     <div class="row">
@@ -467,13 +467,13 @@
     <div class="muted" id="hwMediaLast" style="margin-top:6px">Saatten gelen son komut: -</div>
   </section>
 
-  <!-- Kadranlar -->
+  <!-- Watch faces -->
   <section class="card">
     <h2><span class="em">🎨</span> Kadranlar <button id="hwFaces" style="margin-left:auto" data-feat="faces">Saatten oku</button></h2>
     <div class="results" id="hwFaceList"><div class="muted">"Saatten oku" ile saatteki kadranları listele, birine dokunup etkinleştir.</div></div>
   </section>
 
-  <!-- Ayarlar -->
+  <!-- Settings -->
   <section class="card wide" id="hwSettings">
     <h2><span class="em">🛠️</span> Saat ayarları <span class="pill">Huawei Health'teki ayarlar</span></h2>
     <div class="sgrid">

@@ -1,4 +1,4 @@
-"""Saat Paneli (Haylou + Huawei) - local web app. Run: python app.py  ->  http://127.0.0.1:8765"""
+"""wristbridge PC panel, "Saat Paneli" (Haylou + Huawei) - local web app. Run: python app.py  ->  http://127.0.0.1:8765"""
 import asyncio
 import ctypes
 import datetime

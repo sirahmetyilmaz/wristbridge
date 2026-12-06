@@ -1402,7 +1402,7 @@ public class MainActivity extends Activity {
         });
 
         // clock position / style: the watch draws the clock itself, so the real look is only visible on the watch.
-        // "Saatte canlı göster" applies each change there at once (only the setting goes, not the picture).
+        // "Saatte canlı göster" ("show live on the watch") applies each change there at once (only the setting goes, not the picture).
         // tested on the Fit 2: position 1–2 and style 1–5 work, higher numbers draw broken. "Ek bilgi" is the watch's
         // third Gallery option (sent raw, 0 = the watch's default); what each number shows is found by trying.
         // extra info: the watch's value → what the user saw on the Fit 2 (0 and 1 were both steps, 8 = nothing)

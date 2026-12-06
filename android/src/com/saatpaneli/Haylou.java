@@ -386,7 +386,7 @@ public class Haylou {
 
     void setLanguage(String code) throws Err { request(b(0x25, 0xAB, lang(code)), b(0x25), 2000); }
 
-    /** typ: 4 genel, 3 sms, 7 whatsapp, 13 instagram, 24 telegram, 19 gmail ... */
+    /** typ: 4 general, 3 sms, 7 whatsapp, 13 instagram, 24 telegram, 19 gmail ... */
     void notify(String text, int typ) throws Err {
         byte[] data = text.getBytes(StandardCharsets.UTF_16BE);
         if (data.length > 254) data = java.util.Arrays.copyOf(data, 254);

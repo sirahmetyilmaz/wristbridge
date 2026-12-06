@@ -1,4 +1,4 @@
-// Android Studio project for Saat Paneli (single module, sources kept in src/ res/ assets/).
+// Android Studio project for the wristbridge app, "Saat Paneli" (single module, sources kept in src/ res/ assets/).
 plugins {
     id 'com.android.application' version '8.7.3'
 }
@@ -29,7 +29,7 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 
-    // Same key as "Saat Paneli.apk", so either install updates the other
+    // Same key as build.ps1 uses, so either install updates the other
     signingConfigs {
         saat {
             def pw = file('keystore-parola.txt').text.trim()

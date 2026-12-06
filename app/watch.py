@@ -66,7 +66,7 @@ class HaylouWatch:
         return bool(self.client and self._link_ready and self.client.is_connected)
 
     async def connect(self):
-        # one connection attempt at a time (auto-connect loop + "Bağlan" button used to race)
+        # one connection attempt at a time (auto-connect loop + "Bağlan" (Connect) button used to race)
         async with self._conn_lock:
             if self.connected:
                 return

@@ -23,7 +23,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.zip.CRC32;
 
-/** Haylou Solar LS05 watch-face (.bin) builder. Port of app/face.py (themes + "yatay" layout).
+/** Haylou Solar LS05 watch-face (.bin) builder. Port of app/face.py (themes + the horizontal "yatay" layout).
  *  Format: 24 B header, 24 B descriptors sorted by type, 00 00, then RGB565 big-endian frames
  *  (0x0000 = transparent). Digit strips have 14 frames: - . / 0..9 : */
 final class Face {
@@ -47,7 +47,7 @@ final class Face {
     static final String[] GROUP_NAMES = {"Saat", "Gün adı", "Tarih", "Adım", "Nabız", "Hava", "Bluetooth", "Pil"};
     static final int MAX_SHIFT = 60;
 
-    // "yatay" layout: hh:mm on one line, weekday + date underneath, widgets around
+    // "yatay" (horizontal) layout: hh:mm on one line, weekday + date underneath, widgets around
     private static Map<String, int[]> layout() {
         Map<String, int[]> L = new HashMap<>();
         L.put("digit", new int[]{38, 66}); L.put("small", new int[]{13, 22}); L.put("week", new int[]{44, 22});

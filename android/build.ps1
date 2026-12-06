@@ -1,4 +1,4 @@
-# Builds Saat Paneli.apk without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
+# Builds the wristbridge Android app ("Saat Paneli.apk") without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
 # Uses only the Android SDK (platform 35, build-tools 35.0.0) and Android Studio's bundled JDK.
 # -Public: leave out the pairing key and personal defaults (for an APK you share, e.g. a GitHub release).
 param([switch]$Public, [string]$Version = "1.0")
