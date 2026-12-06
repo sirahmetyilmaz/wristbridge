@@ -13,6 +13,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/sirahmetyilmaz/wristfree/releases/latest"><img alt="Download the APK" src="https://img.shields.io/github/v/release/sirahmetyilmaz/wristfree?label=Download%20APK&logo=android&logoColor=white&color=3DDC84&style=for-the-badge"></a>
+  <br><sub>Android 12 or newer · or build it yourself, see below</sub>
+</p>
+
+<p align="center">
   <img src="docs/images/face-weather.png" width="240" alt="Custom watch face with weather, steps and heart rate">
   &nbsp;
   <img src="docs/images/face-gauges.png" width="240" alt="Custom watch face with step and heart rate gauges">
@@ -79,6 +84,11 @@ android/   Android app (plain Java; builds with or without Gradle)
 app/       PC panel (Python, aiohttp) and the first protocol experiments
 docs/      Protocol notes, e.g. the Huawei .hwt watch face format
 ```
+
+## Installing
+
+Download `Wristfree-x.y.z.apk` from the [latest release](https://github.com/sirahmetyilmaz/wristfree/releases/latest) and open it on the phone (allow installing from this source when Android asks).
+On first connect the Huawei watch pairs as a new device: confirm the PIN on the watch.
 
 ## Building the Android app
 
