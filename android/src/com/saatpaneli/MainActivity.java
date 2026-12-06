@@ -672,6 +672,7 @@ public class MainActivity extends Activity {
         });
         btn(row(c), "Listeyi getir", SECONDARY, v -> WatchService.hw(this, "kadranlar", h -> { St.hwFaces = h.watchfaces(); return null; }));
         buildHuaweiPhotoFace();
+        buildHuaweiOwnFace();
 
         c = fold("hw_hwt", "Dosyadan kadran (.hwt)", () -> "Hazır Huawei kadran dosyası yükle");
         TextView ht = tv("Dosyadan kadran yükle (.hwt)", 15, TXT);
@@ -686,7 +687,6 @@ public class MainActivity extends Activity {
             try { startActivityForResult(Intent.createChooser(i, "Huawei kadran dosyası (.hwt)"), REQ_HWT); }
             catch (Exception e) { toast("Dosya seçici açılamadı"); }
         });
-        buildOwnHuaweiFace(c);
 
         c = fold("hw_testnotify", "Deneme bildirimi", () -> "Saate elle bildirim gönder");
         EditText nt = field(c, "Başlık", L.t("Telefon"));
@@ -1320,6 +1320,7 @@ public class MainActivity extends Activity {
                     hwPhoto.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, f);
                 }
                 hwRenderPreview();
+                hwOwnRender();
                 return;
             }
             int side = Math.min(b.getWidth(), b.getHeight());
@@ -1691,45 +1692,301 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Our own generated face (HwFace): preview + install. Experimental: the layout is checked against real .hwt files,
-     *  but not yet against the Fit 2 itself. */
-    void buildOwnHuaweiFace(LinearLayout c) {
-        TextView t = tv("Kendi kadranımız (deneme)", 15, TXT);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(0, dp(14), 0, 0);
-        c.addView(t);
-        hint(c, "Uygulamanın kendi ürettiği basit bir kadran: büyük saat, dakika, gün ve tarih. Henüz deneme aşamasında; "
-                + "saat kabul etmezse sadece reddeder.");
-        String[] days = L.en ? new String[]{"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"}
+    // ---------------- Huawei: our own face designer (HwFace builds the .hwt itself) ----------------
+    JSONObject hwOwnCfg;
+    HwEditor hwEd;
+
+    String[] hwDays() {
+        return L.en ? new String[]{"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"}
                 : new String[]{"PZT", "SAL", "ÇAR", "PER", "CUM", "CMT", "PAZ"};
-        HwFace.Result r = HwFace.build("Wristfree", 0xFF3DD6F5, days);
-        ImageView iv = new ImageView(this);
-        iv.setImageBitmap(r.preview);
-        iv.setAdjustViewBounds(true);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(150), dp(214));
-        lp.gravity = Gravity.CENTER_HORIZONTAL;
-        lp.topMargin = dp(8);
-        c.addView(iv, lp);
-        try {   // also kept as a file, so it can be checked on a computer
-            java.io.File dir = getExternalFilesDir(null);
-            if (dir != null) try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(dir, "wristfree_face.hwt"))) {
-                o.write(HwFace.hwtFile(r));
-            }
-        } catch (Exception e) { St.log("Kadran dosyası kaydedilemedi: " + e.getMessage()); }
-        btn(row(c), "Bu kadranı saate yükle", PRIMARY, v -> confirmEvet("Huawei'ye kadran yüklensin mi?",
-                "Wristfree'nin kendi ürettiği deneme kadranı.\n\n"
-                        + "Saat kabul ederse kadran listesine eklenir ve seçilir. Kabul etmezse hata verir, saatte bir şey değişmez.",
-                "Yükle", () -> {
-                    ProgressBar pb = hwFaceBar;
-                    if (pb != null) { pb.setProgress(0); pb.setVisibility(View.VISIBLE); }
-                    WatchService.hw(this, "kadran yükleme", hw -> {
-                        hw.installWatchface(r.hwt, pct -> St.MAIN.post(() -> { if (hwFaceBar != null) hwFaceBar.setProgress(pct * 10); }));
-                        St.log("Huawei kendi kadranımız yüklendi");
-                        try { St.hwFaces = hw.watchfaces(); } catch (Huawei.Err ignored) { }
-                        return "Kadran yüklendi";
-                    });
-                }));
     }
+
+    JSONObject hwOwnConfig() {
+        String s = St.s(this, "hw_own_face", null);
+        if (s == null) return HwFace.defaults();
+        try { return new JSONObject(s); } catch (Exception e) { return HwFace.defaults(); }
+    }
+
+    void hwOwnSave() { St.set(this, "hw_own_face", hwOwnCfg.toString()); }
+
+    android.graphics.Bitmap hwOwnPhoto() {
+        if (hwPhoto == null && hwPhotoFile().exists()) hwPhoto = android.graphics.BitmapFactory.decodeFile(hwPhotoFile().getPath());
+        return hwPhoto;
+    }
+
+    void hwOwnRender() {
+        if (hwEd == null || hwOwnCfg == null) return;
+        HwFace.Result r = HwFace.preview(hwOwnCfg, hwOwnPhoto(), hwDays());
+        hwEd.set(r.preview, r.boxes);
+    }
+
+    static String hwGroupName(String g) {
+        for (int i = 0; i < HwFace.GROUP_KEYS.length; i++) if (HwFace.GROUP_KEYS[i].equals(g)) return HwFace.GROUP_NAMES[i];
+        return g;
+    }
+
+    /** Huawei face preview (tall screen) you can edit: tap a part to pick it, drag it to move it. */
+    final class HwEditor extends View {
+        android.graphics.Bitmap bmp;
+        Map<String, android.graphics.Rect> boxes = new java.util.HashMap<>();
+        String sel = "hours";
+        Runnable onChange;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        final android.graphics.Path clip = new android.graphics.Path();
+        float downX, downY;
+        int[] base;
+        boolean dragging;
+        long lastRender;
+
+        HwEditor(Context c) { super(c); }
+
+        void set(android.graphics.Bitmap b, Map<String, android.graphics.Rect> bx) {
+            bmp = b;
+            if (bx != null) boxes = bx;
+            if (!boxes.containsKey(sel)) sel = "hours";
+            invalidate();
+        }
+
+        float scale() { return getWidth() / (float) HwFace.W; }
+
+        @Override protected void onDraw(Canvas c) {
+            float s = scale(), w = getWidth(), h = getHeight();
+            clip.reset();
+            clip.addRoundRect(new RectF(0, 0, w, h), dp(22), dp(22), android.graphics.Path.Direction.CW);
+            c.save();
+            c.clipPath(clip);
+            c.drawColor(0xFF000000);
+            if (bmp != null) c.drawBitmap(bmp, null, new RectF(0, 0, w, h), p);
+            c.restore();
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(1));
+            p.setColor(LINE);
+            c.drawRoundRect(new RectF(dp(1), dp(1), w - dp(1), h - dp(1)), dp(22), dp(22), p);
+            android.graphics.Rect r = boxes.get(sel);
+            if (r != null) {
+                float pad = dp(3);
+                RectF rf = new RectF(r.left * s - pad, r.top * s - pad, r.right * s + pad, r.bottom * s + pad);
+                p.setColor(dragging ? 0xFFFFFFFF : HL);
+                p.setStrokeWidth(dp(2));
+                p.setPathEffect(dragging ? null : new android.graphics.DashPathEffect(new float[]{dp(5), dp(4)}, 0));
+                c.drawRoundRect(rf, dp(6), dp(6), p);
+                p.setPathEffect(null);
+            }
+            p.setStyle(Paint.Style.FILL);
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            float s = scale();
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN: {
+                    float fx = e.getX() / s, fy = e.getY() / s;
+                    String hit = null;
+                    int best = Integer.MAX_VALUE, slop = 10;
+                    for (Map.Entry<String, android.graphics.Rect> en : boxes.entrySet()) {
+                        android.graphics.Rect r = en.getValue();
+                        if (fx >= r.left - slop && fx <= r.right + slop && fy >= r.top - slop && fy <= r.bottom + slop) {
+                            int area = r.width() * r.height();   // smallest wins
+                            if (area < best) { best = area; hit = en.getKey(); }
+                        }
+                    }
+                    if (hit == null) return false;
+                    getParent().requestDisallowInterceptTouchEvent(true);   // don't scroll the page while dragging
+                    sel = hit;
+                    downX = e.getX();
+                    downY = e.getY();
+                    base = HwFace.pos(hwOwnCfg, hit);
+                    dragging = true;
+                    if (onChange != null) onChange.run();
+                    invalidate();
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    if (!dragging) return false;
+                    long now = System.currentTimeMillis();
+                    if (now - lastRender < 40) return true;
+                    lastRender = now;
+                    moveTo(e);
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if (dragging) {
+                        moveTo(e);
+                        dragging = false;
+                        hwOwnSave();
+                        if (onChange != null) onChange.run();
+                        invalidate();
+                    }
+                    return true;
+            }
+            return false;
+        }
+
+        private void moveTo(android.view.MotionEvent e) {
+            float s = scale();
+            HwFace.setPos(hwOwnCfg, sel, base[0] + Math.round((e.getX() - downX) / s), base[1] + Math.round((e.getY() - downY) / s));
+            hwOwnRender();
+        }
+    }
+
+    /** A spinner row that stores its choice in hwOwnCfg and redraws. */
+    Spinner hwOwnSpinner(LinearLayout c, String label, String[] names, int selected, java.util.function.IntConsumer onPick) {
+        LinearLayout r = labeled(c, label);
+        Spinner sp = spinner(names);
+        sp.setSelection(Math.max(0, selected));
+        sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            boolean first = true;
+            @Override public void onItemSelected(AdapterView<?> a, View v, int pos, long id) {
+                if (first) { first = false; return; }   // the initial selection is not a change
+                onPick.accept(pos);
+                hwOwnSave();
+                hwOwnRender();
+            }
+            @Override public void onNothingSelected(AdapterView<?> a) { }
+        });
+        r.addView(sp, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 2));
+        return sp;
+    }
+
+    static int indexOf(String[] a, String v) {
+        for (int i = 0; i < a.length; i++) if (a[i].equals(v)) return i;
+        return 0;
+    }
+
+    void buildHuaweiOwnFace() {
+        hwOwnCfg = hwOwnConfig();
+        LinearLayout c = fold("hw_ownface", "Kendi kadranını tasarla", () -> {
+            JSONObject o = hwOwnConfig();
+            return Face.HW_THEME_NAMES[indexOf(Face.HW_THEME_KEYS, o.optString("theme", "gece"))];
+        });
+        hint(c, "Kadranı uygulama kendisi üretir: saat, dakika, gün ve tarih senin seçtiğin yerde ve renkte olur. "
+                + "Saatin kadran listesine ayrı bir kadran olarak eklenir.");
+
+        hwEd = new HwEditor(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(196), dp(280));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.setMargins(0, dp(6), 0, dp(4));
+        c.addView(hwEd, lp);
+        TextView how = tv("Bir öğeye dokun, sürükleyerek taşı", 12, HL);
+        how.setGravity(Gravity.CENTER);
+        c.addView(how);
+
+        hwOwnSpinner(c, "Tema", Face.HW_THEME_NAMES, indexOf(Face.HW_THEME_KEYS, hwOwnCfg.optString("theme", "gece")), pos -> {
+            try { hwOwnCfg.put("theme", Face.HW_THEME_KEYS[pos]); } catch (Exception ignored) { }
+            if (hwOwnPhotoVis != null) hwOwnPhotoVis.run();
+        });
+        LinearLayout photoBox = vbox();
+        c.addView(photoBox);
+        btn(row(photoBox), "Fotoğraf seç", SECONDARY, v -> {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+            try { startActivityForResult(Intent.createChooser(i, "Kadran arka planı"), REQ_FACE_PHOTO); }
+            catch (Exception e) { toast("Galeri açılamadı"); }
+        });
+        hint(photoBox, "Fotoğraflı kadran daha büyük olur, yüklemesi daha uzun sürer.");
+        Runnable photoVis = () -> photoBox.setVisibility("foto".equals(hwOwnCfg.optString("theme")) ? View.VISIBLE : View.GONE);
+        photoVis.run();
+        hwOwnPhotoVis = photoVis;
+        int acc = 0;
+        for (int i = 0; i < HwFace.ACCENTS.length; i++) if (HwFace.ACCENTS[i] == hwOwnCfg.optInt("accent", 0)) acc = i;
+        hwOwnSpinner(c, "Dakika rengi", HwFace.ACCENT_NAMES, acc, pos -> {
+            try { hwOwnCfg.put("accent", HwFace.ACCENTS[pos]); } catch (Exception ignored) { }
+        });
+        hwOwnSpinner(c, "Rakam boyutu", HwFace.SIZE_NAMES, indexOf(HwFace.SIZE_KEYS, hwOwnCfg.optString("size", "big")), pos -> {
+            try { hwOwnCfg.put("size", HwFace.SIZE_KEYS[pos]); } catch (Exception ignored) { }
+        });
+
+        // selected part: name, position, fine moves
+        LinearLayout selBox = vbox();
+        selBox.setBackground(round(CARD2, 14));
+        selBox.setPadding(dp(14), dp(10), dp(14), dp(12));
+        LinearLayout.LayoutParams sbl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sbl.setMargins(0, dp(10), 0, dp(4));
+        c.addView(selBox, sbl);
+        LinearLayout sh = hbox();
+        sh.setGravity(Gravity.CENTER_VERTICAL);
+        TextView selName = tv("", 16, TXT);
+        selName.setTypeface(Typeface.DEFAULT_BOLD);
+        sh.addView(selName, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView posTxt = tv("", 12, SUB);
+        sh.addView(posTxt);
+        selBox.addView(sh);
+        Runnable showSel = () -> {
+            selName.setText(L.t(hwGroupName(hwEd.sel)));
+            int[] p = HwFace.pos(hwOwnCfg, hwEd.sel);
+            posTxt.setText("x " + p[0] + " · y " + p[1]);
+        };
+        hwEd.onChange = showSel;
+        LinearLayout ar = row(selBox);
+        String[] arrows = {"←", "↑", "↓", "→", "Sıfırla"};
+        int[][] moves = {{-4, 0}, {0, -4}, {0, 4}, {4, 0}, null};
+        for (int i = 0; i < arrows.length; i++) {
+            int[] mv = moves[i];
+            btn(ar, arrows[i], SECONDARY, v -> {
+                String g = hwEd.sel;
+                if (mv == null) HwFace.resetPos(hwOwnCfg, g);
+                else { int[] p = HwFace.pos(hwOwnCfg, g); HwFace.setPos(hwOwnCfg, g, p[0] + mv[0], p[1] + mv[1]); }
+                hwOwnSave();
+                hwOwnRender();
+                showSel.run();
+            });
+        }
+
+        label(c, "Gösterilecekler");
+        LinearLayout wr = row(c);
+        String[][] opts = {{"show_date", "Gün ve tarih", "date"}, {"show_line", "Çizgi", "line"}};
+        for (String[] o : opts) {
+            CheckBox cb = check(o[1]);
+            cb.setChecked(hwOwnCfg.optBoolean(o[0], true));
+            cb.setOnCheckedChangeListener((b, checked) -> {
+                try { hwOwnCfg.put(o[0], checked); } catch (Exception ignored) { }
+                hwOwnSave();
+                if (checked) hwEd.sel = o[2];
+                hwOwnRender();
+                showSel.run();
+            });
+            wr.addView(cb, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        }
+
+        ProgressBar pb = progress(c);
+        pb.setVisibility(View.GONE);
+        LinearLayout br = row(c);
+        btn(br, "Varsayılana dön", SECONDARY, v -> {
+            hwOwnCfg = HwFace.defaults();
+            hwOwnSave();
+            int y = scroll.getScrollY();
+            show(tab);
+            scroll.post(() -> scroll.scrollTo(0, y));
+        });
+        btn(br, "Saate yükle", PRIMARY, v -> {
+            HwFace.Result r;
+            try { r = HwFace.build(hwOwnCfg, hwOwnPhoto(), hwDays(), "Wristfree"); }
+            catch (Exception e) { toast("Kadran oluşturulamadı: " + e.getMessage()); return; }
+            try {   // also kept as a file, so it can be checked on a computer
+                File dir = getExternalFilesDir(null);
+                if (dir != null) try (java.io.FileOutputStream o = new java.io.FileOutputStream(new File(dir, "wristfree_face.hwt"))) {
+                    o.write(HwFace.hwtFile(r));
+                }
+            } catch (Exception e) { St.log("Kadran dosyası kaydedilemedi: " + e.getMessage()); }
+            confirmEvet("Huawei'ye kadran yüklensin mi?",
+                    "Tasarladığın kadran saate yüklenip seçilecek. Saat kabul etmezse hata verir, saatte bir şey değişmez.",
+                    "Yükle", () -> {
+                        pb.setProgress(0);
+                        pb.setVisibility(View.VISIBLE);
+                        WatchService.hw(this, "kadran yükleme", hw -> {
+                            hw.installWatchface(r.hwt, pct -> St.MAIN.post(() -> pb.setProgress(pct * 10)));
+                            St.log("Huawei: kendi kadranımız yüklendi (" + r.hwt.payload.length / 1024 + " KB)");
+                            try { St.hwFaces = hw.watchfaces(); } catch (Huawei.Err ignored) { }
+                            return "Kadran yüklendi";
+                        });
+                    });
+        });
+
+        hwOwnRender();
+        showSel.run();
+    }
+
+    Runnable hwOwnPhotoVis;
 
     static byte[] readAll(java.io.InputStream in) throws java.io.IOException {
         java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
