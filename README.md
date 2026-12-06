@@ -53,6 +53,7 @@ Both the app and the PC panel come in **English and Turkish** — switch in the 
 | 🌤 **Weather** | Current conditions and forecast from Open-Meteo |
 | 🖼 **Gallery face** | Put your own photo on the watch, with live preview of clock position, style and complication |
 | ⌚ **Watch faces** | Install `.hwt` watch face files; list and switch installed faces |
+| 🛠 **Own faces** | The app builds its own `.hwt` face (hours, minutes, weekday, date) and installs it — no Huawei tools needed (experimental) |
 | ❤️ **Health** | Steps, calories, distance, heart rate and sleep (PC panel) |
 
 ### Haylou Solar LS05 — BLE
@@ -128,7 +129,7 @@ Kept out of the repository by `.gitignore`:
 ## Status
 
 Personal project, tested on one Huawei Watch Fit 2 and one Haylou Solar LS05 with a Samsung Galaxy M34.
-Other models may work partially or not at all. Next up: generating our own `.hwt` watch faces for the Huawei (format notes in [`docs/huawei-hwt-format.md`](docs/huawei-hwt-format.md)).
+Other models may work partially or not at all. The app can now generate its own Huawei `.hwt` faces; next up is a drag-and-drop designer for them (format notes in [`docs/huawei-hwt-format.md`](docs/huawei-hwt-format.md)).
 
 ## License
 

@@ -686,6 +686,7 @@ public class MainActivity extends Activity {
             try { startActivityForResult(Intent.createChooser(i, "Huawei kadran dosyası (.hwt)"), REQ_HWT); }
             catch (Exception e) { toast("Dosya seçici açılamadı"); }
         });
+        buildOwnHuaweiFace(c);
 
         c = fold("hw_testnotify", "Deneme bildirimi", () -> "Saate elle bildirim gönder");
         EditText nt = field(c, "Başlık", L.t("Telefon"));
@@ -1688,6 +1689,46 @@ public class MainActivity extends Activity {
                 return "Kadran yüklendi";
             });
         });
+    }
+
+    /** Our own generated face (HwFace): preview + install. Experimental: the layout is checked against real .hwt files,
+     *  but not yet against the Fit 2 itself. */
+    void buildOwnHuaweiFace(LinearLayout c) {
+        TextView t = tv("Kendi kadranımız (deneme)", 15, TXT);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(0, dp(14), 0, 0);
+        c.addView(t);
+        hint(c, "Uygulamanın kendi ürettiği basit bir kadran: büyük saat, dakika, gün ve tarih. Henüz deneme aşamasında; "
+                + "saat kabul etmezse sadece reddeder.");
+        String[] days = L.en ? new String[]{"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"}
+                : new String[]{"PZT", "SAL", "ÇAR", "PER", "CUM", "CMT", "PAZ"};
+        HwFace.Result r = HwFace.build("Wristfree", 0xFF3DD6F5, days);
+        ImageView iv = new ImageView(this);
+        iv.setImageBitmap(r.preview);
+        iv.setAdjustViewBounds(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(150), dp(214));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.topMargin = dp(8);
+        c.addView(iv, lp);
+        try {   // also kept as a file, so it can be checked on a computer
+            java.io.File dir = getExternalFilesDir(null);
+            if (dir != null) try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(dir, "wristfree_face.hwt"))) {
+                o.write(HwFace.hwtFile(r));
+            }
+        } catch (Exception e) { St.log("Kadran dosyası kaydedilemedi: " + e.getMessage()); }
+        btn(row(c), "Bu kadranı saate yükle", PRIMARY, v -> confirmEvet("Huawei'ye kadran yüklensin mi?",
+                "Wristfree'nin kendi ürettiği deneme kadranı.\n\n"
+                        + "Saat kabul ederse kadran listesine eklenir ve seçilir. Kabul etmezse hata verir, saatte bir şey değişmez.",
+                "Yükle", () -> {
+                    ProgressBar pb = hwFaceBar;
+                    if (pb != null) { pb.setProgress(0); pb.setVisibility(View.VISIBLE); }
+                    WatchService.hw(this, "kadran yükleme", hw -> {
+                        hw.installWatchface(r.hwt, pct -> St.MAIN.post(() -> { if (hwFaceBar != null) hwFaceBar.setProgress(pct * 10); }));
+                        St.log("Huawei kendi kadranımız yüklendi");
+                        try { St.hwFaces = hw.watchfaces(); } catch (Huawei.Err ignored) { }
+                        return "Kadran yüklendi";
+                    });
+                }));
     }
 
     static byte[] readAll(java.io.InputStream in) throws java.io.IOException {
