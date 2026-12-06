@@ -82,7 +82,7 @@ public class WatchService extends Service implements Sink {
     }
 
     static void toast(Context c, String s) {
-        St.MAIN.post(() -> Toast.makeText(c.getApplicationContext(), s, Toast.LENGTH_SHORT).show());
+        St.MAIN.post(() -> Toast.makeText(c.getApplicationContext(), L.t(s), Toast.LENGTH_SHORT).show());
     }
 
     private void runHw(String label, HwTask t) {
@@ -111,9 +111,10 @@ public class WatchService extends Service implements Sink {
     @Override public void onCreate() {
         super.onCreate();
         inst = this;
+        L.init(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CH_CONN, "Saat bağlantısı", NotificationManager.IMPORTANCE_LOW));
-        NotificationChannel f = new NotificationChannel(CH_FIND, "Telefonu bul", NotificationManager.IMPORTANCE_HIGH);
+        nm.createNotificationChannel(new NotificationChannel(CH_CONN, L.t("Saat bağlantısı"), NotificationManager.IMPORTANCE_LOW));
+        NotificationChannel f = new NotificationChannel(CH_FIND, L.t("Telefonu bul"), NotificationManager.IMPORTANCE_HIGH);
         nm.createNotificationChannel(f);
         goForeground();
         St.serviceOn = true;
@@ -143,14 +144,14 @@ public class WatchService extends Service implements Sink {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, WatchService.class).setAction("stop"),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        String text = "Huawei: " + St.hwState + "  ·  Haylou: " + St.hlState;
+        String text = "Huawei: " + L.t(St.hwState) + "  ·  Haylou: " + L.t(St.hlState);
         return new Notification.Builder(this, CH_CONN)
                 .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
                 .setContentTitle("Saat Paneli")
                 .setContentText(text)
                 .setContentIntent(open)
                 .setOngoing(true)
-                .addAction(new Notification.Action.Builder(null, "Kapat", stop).build())
+                .addAction(new Notification.Action.Builder(null, L.t("Kapat"), stop).build())
                 .build();
     }
 
@@ -969,10 +970,10 @@ public class WatchService extends Service implements Sink {
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             nm.notify(FIND_ID, new Notification.Builder(this, CH_FIND)
                     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                    .setContentTitle("Telefon aranıyor")
-                    .setContentText("Saatten başlatıldı. Durdurmak için dokun.")
+                    .setContentTitle(L.t("Telefon aranıyor"))
+                    .setContentText(L.t("Saatten başlatıldı. Durdurmak için dokun."))
                     .setContentIntent(stop).setDeleteIntent(stop).setAutoCancel(true)
-                    .addAction(new Notification.Action.Builder(null, "Durdur", stop).build())
+                    .addAction(new Notification.Action.Builder(null, L.t("Durdur"), stop).build())
                     .build());
             h.postDelayed(() -> ring(false), 60_000);
         } else {

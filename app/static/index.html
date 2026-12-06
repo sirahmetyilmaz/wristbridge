@@ -111,6 +111,7 @@
     <button class="tab" data-tab="huawei"><span class="dot" id="tabDotHuawei"></span> Huawei Fit 2</button>
   </nav>
   <div class="status">
+    <button id="btnLang" data-noi18n title="Switch to English">EN</button>
     <button id="btnQuit" title="Paneli tamamen kapatır">⏻ Paneli kapat</button>
   </div>
 </header>
@@ -553,6 +554,7 @@
 <div id="toasts"></div>
 <div id="findOverlay"><div class="ring">📱</div><h2>Saat seni arıyor!</h2><button class="primary" id="btnFindClose">Buldum, sustur</button></div>
 
+<script src="/static/i18n.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const ICON = {1:"☀️",2:"⛅",3:"☁️",4:"🌦️",5:"⛈️",6:"🌨️",7:"🌧️",8:"🌧️"};
@@ -889,8 +891,8 @@ $("btnFaceUp").onclick = busy($("btnFaceUp"), async()=>{
   else { $("faceBar").style.width="0"; $("faceNote").textContent="❌ Yükleme tamamlanamadı (saat geçici olarak varsayılan kadrana döner). Tekrar \"Saate yükle\"ye bas."; }
 });
 
-function tick(){ const n=new Date(); $("clock").textContent=$("hwClock").textContent=n.toLocaleTimeString("tr",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
-  $("date").textContent=$("hwDate").textContent=n.toLocaleDateString("tr",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); }
+function tick(){ const n=new Date(), loc=window.uiLocale?uiLocale():"tr"; $("clock").textContent=$("hwClock").textContent=n.toLocaleTimeString(loc,{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  $("date").textContent=$("hwDate").textContent=n.toLocaleDateString(loc,{weekday:"long",day:"numeric",month:"long",year:"numeric"}); }
 setInterval(tick,1000); setState("disconnected"); setHwState("disconnected"); showTab(localStorage.getItem("tab")||"haylou"); connectWs();
 try { tick(); } catch(e) { console.error(e); }
 </script>

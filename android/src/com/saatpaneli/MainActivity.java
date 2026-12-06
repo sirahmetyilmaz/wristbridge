@@ -92,6 +92,7 @@ public class MainActivity extends Activity {
     // ---------------- lifecycle ----------------
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        L.init(this);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         LinearLayout root = vbox();
@@ -149,6 +150,7 @@ public class MainActivity extends Activity {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
+        L.attach(getWindow().getDecorView());
 
         applyWatchChoice(false);
         show(firstTab(St.s(this, "tab", "hw")));
@@ -329,7 +331,7 @@ public class MainActivity extends Activity {
                 }
             } else {
                 // Android does not let an app give the exemption back by itself; the user picks it in the system list
-                new AlertDialog.Builder(this).setTitle("Arka plan iznini kapat")
+                new L.Dlg(this).setTitle("Arka plan iznini kapat")
                         .setMessage("Android bunu uygulamanın kendisinin kapatmasına izin vermiyor.\n\nAçılacak listede üstten \"Tümü\"nü seç, \"Saat Paneli\"ne dokun ve \"Optimize et\"i seç. Geri döndüğünde burası kendiliğinden güncellenir.")
                         .setPositiveButton("Ayarları aç", (x, y) -> {
                             try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
@@ -395,6 +397,7 @@ public class MainActivity extends Activity {
             d.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         d.show();
+        if (d.getWindow() != null) L.attach(d.getWindow().getDecorView());
     }
 
     @Override protected void onResume() {
@@ -621,7 +624,7 @@ public class MainActivity extends Activity {
             catch (Exception ignored) { }
             buildAlarms(alarmBox);
         });
-        btn(row(c), "Saate yaz", PRIMARY, v -> new AlertDialog.Builder(this)
+        btn(row(c), "Saate yaz", PRIMARY, v -> new L.Dlg(this)
                 .setTitle("Alarmlar saate yazılsın mı?")
                 .setMessage("Saatteki alarmların yerine bu liste (" + alarmEdit.length() + " alarm) yazılır.")
                 .setPositiveButton("Yaz", (d, w) -> {
@@ -685,8 +688,8 @@ public class MainActivity extends Activity {
         });
 
         c = fold("hw_testnotify", "Deneme bildirimi", () -> "Saate elle bildirim gönder");
-        EditText nt = field(c, "Başlık", "Telefon");
-        EditText nx = field(c, "Mesaj", "Merhaba!");
+        EditText nt = field(c, "Başlık", L.t("Telefon"));
+        EditText nx = field(c, "Mesaj", L.t("Merhaba!"));
         btn(row(c), "Gönder", PRIMARY, v -> {
             String a = nt.getText().toString(), x = nx.getText().toString();
             WatchService.hw(this, "bildirim", h -> { h.notify(a, x, 0x7F, "com.huawei.health"); return "Gönderildi"; });
@@ -757,7 +760,7 @@ public class MainActivity extends Activity {
 
         c = fold("hw_advanced", "Gelişmiş", () -> "Yeniden eşleme, fabrika ayarı");
         hint(c, "Saatteki 'Huawei Sağlık ile eşleştir' ekranı çıkarsa telefonu yeni cihaz olarak tanıt. Veriler silinmez.");
-        btn(row(c), "Telefonu saate yeni cihaz olarak eşle", SECONDARY, v -> new AlertDialog.Builder(this)
+        btn(row(c), "Telefonu saate yeni cihaz olarak eşle", SECONDARY, v -> new L.Dlg(this)
                 .setTitle("Yeniden eşleştirilsin mi?")
                 .setMessage("Telefon saate yeni bir cihaz olarak tanıtılır (saatte onay çıkarsa ✓ dokun). "
                         + "Bilgisayardaki panel sonraki bağlantısında kendini yeniden eşler. Saatteki veriler silinmez.")
@@ -856,7 +859,7 @@ public class MainActivity extends Activity {
         buildHaylouFace();
 
         c = fold("hl_testnotify", "Deneme bildirimi", () -> "Saate elle bildirim gönder");
-        EditText nx = field(c, "Mesaj", "Merhaba!");
+        EditText nx = field(c, "Mesaj", L.t("Merhaba!"));
         btn(row(c), "Gönder", PRIMARY, v -> {
             String x = nx.getText().toString();
             WatchService.hl(this, "bildirim", h -> { h.notify(x, 4); return "Gönderildi"; });
@@ -928,7 +931,7 @@ public class MainActivity extends Activity {
 
         c = fold("hl_advanced", "Gelişmiş", () -> "Kapatma, fabrika ayarı");
         r = row(c);
-        btn(r, "Saati kapat", SECONDARY, v -> new AlertDialog.Builder(this).setTitle("Haylou kapatılsın mı?")
+        btn(r, "Saati kapat", SECONDARY, v -> new L.Dlg(this).setTitle("Haylou kapatılsın mı?")
                 .setPositiveButton("Kapat", (dd, w) -> WatchService.hl(this, "kapat", h -> { h.powerOff(); return "Kapatma komutu gönderildi"; }))
                 .setNegativeButton("Vazgeç", null).show());
         btn(r, "Fabrika ayarı", DANGER_BTN, v -> confirmEvet("Haylou sıfırlansın mı?",
@@ -1591,7 +1594,7 @@ public class MainActivity extends Activity {
             EditText e = new EditText(this);
             e.setHint("Taslak adı (ör. Deniz, Spor)");
             e.setSingleLine(true);
-            new AlertDialog.Builder(this).setTitle("Taslak kaydet").setView(e)
+            new L.Dlg(this).setTitle("Taslak kaydet").setView(e)
                     .setPositiveButton("Kaydet", (d, w) -> {
                         String n = e.getText().toString().trim();
                         saveHwDraft(n.isEmpty() ? "Taslak " + (hwDrafts().size() + 1) : n);
@@ -1637,7 +1640,7 @@ public class MainActivity extends Activity {
             r.addView(open);
             TextView del = tv("Sil", 14, SUB);
             del.setPadding(dp(10), dp(8), dp(4), dp(8));
-            del.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("\"" + d.optString("name") + "\" silinsin mi?")
+            del.setOnClickListener(v -> new L.Dlg(this).setTitle("\"" + d.optString("name") + "\" silinsin mi?")
                     .setMessage("Taslak ve fotoğraf kopyası telefondan silinir. Saattekine dokunulmaz.")
                     .setPositiveButton("Sil", (x, y) -> {
                         new File(hwDraftDir(), d.optString("id") + ".json").delete();
@@ -1697,7 +1700,12 @@ public class MainActivity extends Activity {
 
     // ---------------- Settings ----------------
     void buildSettings() {
-        LinearLayout c = card("Bağlantı");
+        LinearLayout c = card("Dil / Language");
+        LinearLayout lr = row(c);
+        btn(lr, "Türkçe", L.en ? SECONDARY : PRIMARY, v -> { if (L.en) { L.set(this, false); recreate(); } });
+        btn(lr, "English", L.en ? PRIMARY : SECONDARY, v -> { if (!L.en) { L.set(this, true); recreate(); } });
+
+        c = card("Bağlantı");
         RadioGroup rg = new RadioGroup(this);
         RadioButton a = radio("Sadece uygulama açıkken"), b = radio("Saat yakına gelince (Android yakınlık algılaması)");
         rg.addView(a);
@@ -1844,6 +1852,7 @@ public class MainActivity extends Activity {
         t.setTextIsSelectable(true);
         t.setLineSpacing(dp(2), 1f);
         t.setPadding(0, dp(8), 0, 0);
+        L.skip(t);   // developer output, stays as written
         c.addView(t);
         binders.add(() -> t.setText(St.logText()));
     }
@@ -2045,7 +2054,7 @@ public class MainActivity extends Activity {
                 cb.setVisibility(show ? View.VISIBLE : View.GONE);
             }
         }));
-        new AlertDialog.Builder(this).setTitle("Saate gidecek kişiler").setView(root)
+        new L.Dlg(this).setTitle("Saate gidecek kişiler").setView(root)
                 .setPositiveButton("Tamam", (d, w) -> {
                     // keep the existing order, then add new picks in alphabetical order
                     List<String[]> out = new ArrayList<>();
@@ -2142,14 +2151,15 @@ public class MainActivity extends Activity {
     void confirmEvet(String title, String message, String okText, Runnable action) {
         EditText e = new EditText(this);
         e.setHint("Onay için EVET yazın");
-        new AlertDialog.Builder(this).setTitle(title).setMessage(message).setView(e)
+        new L.Dlg(this).setTitle(title).setMessage(message).setView(e)
                 .setPositiveButton(okText, (d, w) -> {
-                    if ("EVET".equals(e.getText().toString().trim())) action.run(); else toast("İptal edildi (EVET yazılmadı)");
+                    String typed = e.getText().toString().trim();
+                    if ("EVET".equals(typed) || (L.en && "YES".equals(typed))) action.run(); else toast("İptal edildi (EVET yazılmadı)");
                 })
                 .setNegativeButton("Vazgeç", null).show();
     }
 
-    void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    void toast(String s) { Toast.makeText(this, L.t(s), Toast.LENGTH_SHORT).show(); }
 
     // ---------------- UI helpers ----------------
     int dp(float v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
@@ -2332,7 +2342,7 @@ public class MainActivity extends Activity {
     }
 
     void section(String text) {
-        TextView t = tv(text.toUpperCase(new Locale("tr", "TR")), 12, SUB);
+        TextView t = tv(L.en ? L.t(text).toUpperCase(Locale.US) : text.toUpperCase(new Locale("tr", "TR")), 12, SUB);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setLetterSpacing(0.08f);
         t.setPadding(dp(4), dp(18), 0, dp(4));
@@ -2670,7 +2680,7 @@ public class MainActivity extends Activity {
 
     Spinner spinner(String[] labels) {
         Spinner sp = new Spinner(this);
-        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, labels);
+        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, L.all(labels));
         ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         sp.setAdapter(ad);
         sp.setBackground(round(FIELD, 10));
