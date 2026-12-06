@@ -25,7 +25,7 @@
 Huawei Health and the Haylou app want accounts, cloud sync and a long list of permissions just to show notifications on a wrist.
 **wristbridge** talks to the watches directly: it pairs, authenticates and speaks their native protocols, so the phone needs no vendor app at all.
 
-The Android app is called **Saat Paneli** ("Watch Panel" in Turkish). Both the app and the PC panel come in **English and Turkish** — switch in the app's Settings or with the EN/TR button in the panel.
+In Turkish the app is called **Saat Paneli** ("Watch Panel"). Both the app and the PC panel come in **English and Turkish** — switch in the app's Settings or with the EN/TR button in the panel.
 
 <p align="center">
   <img src="docs/images/app-huawei.png" width="24%" alt="Huawei tab: connection, battery and today's steps">
