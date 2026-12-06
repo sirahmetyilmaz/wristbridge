@@ -1701,6 +1701,81 @@ public class MainActivity extends Activity {
                 : new String[]{"PZT", "SAL", "ÇAR", "PER", "CUM", "CMT", "PAZ"};
     }
 
+    String[] hwMonths() {
+        return L.en ? new String[]{"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}
+                : new String[]{"OCA", "ŞUB", "MAR", "NİS", "MAY", "HAZ", "TEM", "AĞU", "EYL", "EKİ", "KAS", "ARA"};
+    }
+
+    /** A row of colour dots; tap one to pick it. With {@code auto}, a colour of 0 is drawn as "A" (automatic). */
+    final class Swatches extends View {
+        final int[] colors;
+        final boolean auto;
+        int sel;
+        java.util.function.IntConsumer onPick;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Swatches(Context c, int[] colors, boolean auto) {
+            super(c);
+            this.colors = colors;
+            this.auto = auto;
+        }
+
+        @Override protected void onMeasure(int w, int h) {
+            setMeasuredDimension(MeasureSpec.getSize(w), dp(36));
+        }
+
+        float cell() { return getWidth() / (float) colors.length; }
+
+        @Override protected void onDraw(Canvas c) {
+            float cell = cell(), cy = getHeight() / 2f, r = Math.min(cell, getHeight()) / 2f - dp(4);
+            for (int i = 0; i < colors.length; i++) {
+                float cx = cell * i + cell / 2f;
+                if (auto && colors[i] == 0) {
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(dp(1.5f));
+                    p.setColor(SUB);
+                    c.drawCircle(cx, cy, r, p);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setTextAlign(Paint.Align.CENTER);
+                    p.setTextSize(r * 1.1f);
+                    c.drawText("A", cx, cy + r * 0.4f, p);
+                } else {
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(colors[i]);
+                    c.drawCircle(cx, cy, r, p);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(dp(1));
+                    p.setColor(LINE);
+                    c.drawCircle(cx, cy, r, p);
+                }
+                if (i == sel) {
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(dp(2));
+                    p.setColor(TXT);
+                    c.drawCircle(cx, cy, r + dp(3), p);
+                }
+            }
+            p.setStyle(Paint.Style.FILL);
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) return true;
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                int i = Math.max(0, Math.min(colors.length - 1, (int) (e.getX() / cell())));
+                sel = i;
+                invalidate();
+                if (onPick != null) onPick.accept(i);
+            }
+            return true;
+        }
+    }
+
+    static int indexOf(int[] a, int v) {
+        for (int i = 0; i < a.length; i++) if (a[i] == v) return i;
+        return 0;
+    }
+
     JSONObject hwOwnConfig() {
         String s = St.s(this, "hw_own_face", null);
         if (s == null) return HwFace.defaults();
@@ -1716,7 +1791,7 @@ public class MainActivity extends Activity {
 
     void hwOwnRender() {
         if (hwEd == null || hwOwnCfg == null) return;
-        HwFace.Result r = HwFace.preview(hwOwnCfg, hwOwnPhoto(), hwDays());
+        HwFace.Result r = HwFace.preview(hwOwnCfg, hwOwnPhoto(), hwDays(), hwMonths());
         hwEd.set(r.preview, r.boxes);
     }
 
@@ -1858,7 +1933,7 @@ public class MainActivity extends Activity {
         hwOwnCfg = hwOwnConfig();
         LinearLayout c = fold("hw_ownface", "Kendi kadranını tasarla", () -> {
             JSONObject o = hwOwnConfig();
-            return Face.HW_THEME_NAMES[indexOf(Face.HW_THEME_KEYS, o.optString("theme", "gece"))];
+            return HwFace.THEME_NAMES[indexOf(HwFace.THEME_KEYS, o.optString("theme", "gece"))];
         });
         hint(c, "Kadranı uygulama kendisi üretir: saat, dakika, gün ve tarih senin seçtiğin yerde ve renkte olur. "
                 + "Saatin kadran listesine ayrı bir kadran olarak eklenir.");
@@ -1872,10 +1947,25 @@ public class MainActivity extends Activity {
         how.setGravity(Gravity.CENTER);
         c.addView(how);
 
-        hwOwnSpinner(c, "Tema", Face.HW_THEME_NAMES, indexOf(Face.HW_THEME_KEYS, hwOwnCfg.optString("theme", "gece")), pos -> {
-            try { hwOwnCfg.put("theme", Face.HW_THEME_KEYS[pos]); } catch (Exception ignored) { }
+        hwOwnSpinner(c, "Tema", HwFace.THEME_NAMES, indexOf(HwFace.THEME_KEYS, hwOwnCfg.optString("theme", "gece")), pos -> {
+            try { hwOwnCfg.put("theme", HwFace.THEME_KEYS[pos]); } catch (Exception ignored) { }
             if (hwOwnPhotoVis != null) hwOwnPhotoVis.run();
         });
+        // plain colour / gradient backgrounds
+        LinearLayout bgBox = vbox();
+        c.addView(bgBox);
+        TextView bg1Label = tv("Arka plan rengi", 14, SUB);
+        bgBox.addView(bg1Label);
+        Swatches bg1 = new Swatches(this, HwFace.BG_COLORS, false);
+        bg1.sel = indexOf(HwFace.BG_COLORS, hwOwnCfg.optInt("bg1", HwFace.BG_COLORS[2]));
+        bg1.onPick = i -> { try { hwOwnCfg.put("bg1", HwFace.BG_COLORS[i]); } catch (Exception ignored) { } hwOwnSave(); hwOwnRender(); };
+        bgBox.addView(bg1);
+        TextView bg2Label = tv("Alttaki renk", 14, SUB);
+        bgBox.addView(bg2Label);
+        Swatches bg2 = new Swatches(this, HwFace.BG_COLORS, false);
+        bg2.sel = indexOf(HwFace.BG_COLORS, hwOwnCfg.optInt("bg2", HwFace.BG_COLORS[0]));
+        bg2.onPick = i -> { try { hwOwnCfg.put("bg2", HwFace.BG_COLORS[i]); } catch (Exception ignored) { } hwOwnSave(); hwOwnRender(); };
+        bgBox.addView(bg2);
         LinearLayout photoBox = vbox();
         c.addView(photoBox);
         btn(row(photoBox), "Fotoğraf seç", SECONDARY, v -> {
@@ -1884,16 +1974,19 @@ public class MainActivity extends Activity {
             catch (Exception e) { toast("Galeri açılamadı"); }
         });
         hint(photoBox, "Fotoğraflı kadran daha büyük olur, yüklemesi daha uzun sürer.");
-        Runnable photoVis = () -> photoBox.setVisibility("foto".equals(hwOwnCfg.optString("theme")) ? View.VISIBLE : View.GONE);
+        Runnable photoVis = () -> {
+            String th = hwOwnCfg.optString("theme");
+            photoBox.setVisibility("foto".equals(th) ? View.VISIBLE : View.GONE);
+            boolean plain = "renk".equals(th), grad = "gecis".equals(th);
+            bgBox.setVisibility(plain || grad ? View.VISIBLE : View.GONE);
+            bg1Label.setText(L.t(grad ? "Üstteki renk" : "Arka plan rengi"));
+            bg2Label.setVisibility(grad ? View.VISIBLE : View.GONE);
+            bg2.setVisibility(grad ? View.VISIBLE : View.GONE);
+        };
         photoVis.run();
         hwOwnPhotoVis = photoVis;
-        int acc = 0;
-        for (int i = 0; i < HwFace.ACCENTS.length; i++) if (HwFace.ACCENTS[i] == hwOwnCfg.optInt("accent", 0)) acc = i;
-        hwOwnSpinner(c, "Dakika rengi", HwFace.ACCENT_NAMES, acc, pos -> {
-            try { hwOwnCfg.put("accent", HwFace.ACCENTS[pos]); } catch (Exception ignored) { }
-        });
-        hwOwnSpinner(c, "Rakam boyutu", HwFace.SIZE_NAMES, indexOf(HwFace.SIZE_KEYS, hwOwnCfg.optString("size", "big")), pos -> {
-            try { hwOwnCfg.put("size", HwFace.SIZE_KEYS[pos]); } catch (Exception ignored) { }
+        hwOwnSpinner(c, "Yazı tipi", HwFace.FONT_NAMES, indexOf(HwFace.FONT_KEYS, hwOwnCfg.optString("font", "condensed")), pos -> {
+            try { hwOwnCfg.put("font", HwFace.FONT_KEYS[pos]); } catch (Exception ignored) { }
         });
 
         // selected part: name, position, fine moves
@@ -1911,12 +2004,72 @@ public class MainActivity extends Activity {
         TextView posTxt = tv("", 12, SUB);
         sh.addView(posTxt);
         selBox.addView(sh);
+
+        TextView colLabel = tv("Renk", 14, SUB);
+        colLabel.setPadding(0, dp(8), 0, 0);
+        selBox.addView(colLabel);
+        Swatches col = new Swatches(this, HwFace.COLORS, true);
+        selBox.addView(col);
+
+        LinearLayout szRow = hbox();
+        szRow.setGravity(Gravity.CENTER_VERTICAL);
+        szRow.setPadding(0, dp(8), 0, 0);
+        TextView szLabel = tv("Boyut", 14, SUB);
+        szRow.addView(szLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView szVal = tv("", 12, SUB);
+        szRow.addView(szVal);
+        selBox.addView(szRow);
+        android.widget.SeekBar sz = new android.widget.SeekBar(this);
+        sz.setProgressTintList(ColorStateList.valueOf(accent));
+        sz.setThumbTintList(ColorStateList.valueOf(accent));
+        selBox.addView(sz);
+
+        boolean[] quiet = {false};   // true while the controls are being set from the selection
         Runnable showSel = () -> {
-            selName.setText(L.t(hwGroupName(hwEd.sel)));
-            int[] p = HwFace.pos(hwOwnCfg, hwEd.sel);
+            String g = hwEd.sel;
+            selName.setText(L.t(hwGroupName(g)));
+            int[] p = HwFace.pos(hwOwnCfg, g);
             posTxt.setText("x " + p[0] + " · y " + p[1]);
+            col.sel = indexOf(HwFace.COLORS, HwFace.storedColor(hwOwnCfg, g));
+            col.invalidate();
+            int[] range = HwFace.sizeRange(g);
+            int v = HwFace.sizeOf(hwOwnCfg, g);
+            quiet[0] = true;
+            sz.setMax(range[1] - range[0]);
+            sz.setProgress(v - range[0]);
+            quiet[0] = false;
+            szLabel.setText(L.t("line".equals(g) ? "Uzunluk" : "Boyut"));
+            szVal.setText(v + " px");
         };
         hwEd.onChange = showSel;
+        col.onPick = i -> {
+            HwFace.setColor(hwOwnCfg, hwEd.sel, HwFace.COLORS[i]);
+            hwOwnSave();
+            hwOwnRender();
+        };
+        long[] lastSize = {0};
+        sz.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar b, int prog, boolean fromUser) {
+                if (quiet[0] || !fromUser) return;
+                String g = hwEd.sel;
+                int v = HwFace.sizeRange(g)[0] + prog;
+                HwFace.setSize(hwOwnCfg, g, v);
+                szVal.setText(v + " px");
+                long now = System.currentTimeMillis();
+                if (now - lastSize[0] < 60) return;
+                lastSize[0] = now;
+                hwOwnRender();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar b) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar b) {
+                int[] p = HwFace.pos(hwOwnCfg, hwEd.sel);   // keep it on the screen at the new size
+                HwFace.setPos(hwOwnCfg, hwEd.sel, p[0], p[1]);
+                hwOwnSave();
+                hwOwnRender();
+                showSel.run();
+            }
+        });
+
         LinearLayout ar = row(selBox);
         String[] arrows = {"←", "↑", "↓", "→", "Sıfırla"};
         int[][] moves = {{-4, 0}, {0, -4}, {0, 4}, {4, 0}, null};
@@ -1924,7 +2077,7 @@ public class MainActivity extends Activity {
             int[] mv = moves[i];
             btn(ar, arrows[i], SECONDARY, v -> {
                 String g = hwEd.sel;
-                if (mv == null) HwFace.resetPos(hwOwnCfg, g);
+                if (mv == null) HwFace.resetPart(hwOwnCfg, g);
                 else { int[] p = HwFace.pos(hwOwnCfg, g); HwFace.setPos(hwOwnCfg, g, p[0] + mv[0], p[1] + mv[1]); }
                 hwOwnSave();
                 hwOwnRender();
@@ -1933,11 +2086,13 @@ public class MainActivity extends Activity {
         }
 
         label(c, "Gösterilecekler");
-        LinearLayout wr = row(c);
-        String[][] opts = {{"show_date", "Gün ve tarih", "date"}, {"show_line", "Çizgi", "line"}};
-        for (String[] o : opts) {
+        String[][] opts = {{"show_date", "Gün ve tarih", "date"}, {"show_line", "Çizgi", "line"}, {"show_month", "Ay (deneysel)", "month"}};
+        LinearLayout wr = null;
+        for (int k = 0; k < opts.length; k++) {
+            String[] o = opts[k];
+            if (k % 2 == 0) wr = row(c);   // two per row
             CheckBox cb = check(o[1]);
-            cb.setChecked(hwOwnCfg.optBoolean(o[0], true));
+            cb.setChecked(HwFace.shown(hwOwnCfg, o[2]));
             cb.setOnCheckedChangeListener((b, checked) -> {
                 try { hwOwnCfg.put(o[0], checked); } catch (Exception ignored) { }
                 hwOwnSave();
@@ -1960,7 +2115,7 @@ public class MainActivity extends Activity {
         });
         btn(br, "Saate yükle", PRIMARY, v -> {
             HwFace.Result r;
-            try { r = HwFace.build(hwOwnCfg, hwOwnPhoto(), hwDays(), "Wristfree"); }
+            try { r = HwFace.build(hwOwnCfg, hwOwnPhoto(), hwDays(), hwMonths(), "Wristfree"); }
             catch (Exception e) { toast("Kadran oluşturulamadı: " + e.getMessage()); return; }
             try {   // also kept as a file, so it can be checked on a computer
                 File dir = getExternalFilesDir(null);

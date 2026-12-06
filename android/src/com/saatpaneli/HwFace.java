@@ -2,8 +2,10 @@ package com.saatpaneli;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 
 import org.json.JSONArray;
@@ -31,22 +33,30 @@ import java.util.Map;
  *
  * Images are referred to by their 1-based table position as three digits ("001" = the first one, the preview).
  * Value types used here: 59/60 hour tens/ones, 61/62 minute tens/ones, 70/71 day tens/ones,
- * 52 weekday (slot 2 = Monday ... slot 8 = Sunday).
+ * 52 weekday (slot 2 = Monday ... slot 8 = Sunday), 51 month (slot 2 = January; inferred, not yet seen on the watch).
  */
 final class HwFace {
     static final int W = 336, H = 480;
     static final String SCREEN = "HWHD11";
 
     /** Movable parts of the face. */
-    static final String[] GROUP_KEYS = {"hours", "minutes", "date", "line"};
-    static final String[] GROUP_NAMES = {"Saat rakamları", "Dakika", "Gün ve tarih", "Çizgi"};
+    static final String[] GROUP_KEYS = {"hours", "minutes", "date", "month", "line"};
+    static final String[] GROUP_NAMES = {"Saat rakamları", "Dakika", "Gün ve tarih", "Ay", "Çizgi"};
 
-    /** Minute / accent colour choices; 0 = the theme's own colour. */
-    static final int[] ACCENTS = {0, 0xFF3DD6F5, 0xFFFF8A3D, 0xFF5BE38A, 0xFFFF6FA8, 0xFFFFD54A, 0xFFFFFFFF};
-    static final String[] ACCENT_NAMES = {"Temanın rengi", "Camgöbeği", "Turuncu", "Yeşil", "Pembe", "Sarı", "Beyaz"};
+    /** Colours for a part; 0 = automatic (follows the theme). */
+    static final int[] COLORS = {0, 0xFFFFFFFF, 0xFFB8C0CC, 0xFF3DD6F5, 0xFF4F8CFF, 0xFFA87BFF, 0xFFFF6FA8,
+            0xFFFF4D4D, 0xFFFF8A3D, 0xFFFFD54A, 0xFF5BE38A, 0xFF6B7280};
 
-    static final String[] SIZE_KEYS = {"big", "medium"};
-    static final String[] SIZE_NAMES = {"Büyük", "Orta"};
+    /** Colours for the plain and gradient backgrounds. */
+    static final int[] BG_COLORS = {0xFF000000, 0xFF1E1E22, 0xFF0B1A3A, 0xFF0F3D4A, 0xFF0E3B2E, 0xFF2E1250,
+            0xFF4A0E1E, 0xFF7A2E00, 0xFFB03A5B, 0xFF2A6FDB, 0xFF3DD6F5, 0xFFFFC896};
+
+    static final String[] THEME_KEYS = {"gece", "spor", "gunbatimi", "minimal", "renk", "gecis", "foto"};
+    static final String[] THEME_NAMES = {"Gece Mavisi", "Karbon Spor", "Gün Batımı", "Minimal (siyah)", "Düz renk",
+            "Renk geçişi", "Kendi fotoğrafım"};
+
+    static final String[] FONT_KEYS = {"condensed", "black", "thin", "light", "serif", "mono", "outline"};
+    static final String[] FONT_NAMES = {"Dar kalın", "Kalın", "İnce", "Hafif", "Klasik", "Daktilo", "Dış çizgili"};
 
     static final class Result {
         Huawei.Hwt hwt;              // only from build()
@@ -59,10 +69,12 @@ final class HwFace {
         JSONObject o = new JSONObject();
         try {
             o.put("theme", "gece");
-            o.put("accent", 0);
-            o.put("size", "big");
+            o.put("font", "condensed");
+            o.put("bg1", 0xFF0B1A3A);
+            o.put("bg2", 0xFF000000);
             o.put("show_date", true);
             o.put("show_line", true);
+            o.put("show_month", false);
         } catch (Exception ignored) { }
         return o;
     }
@@ -77,41 +89,88 @@ final class HwFace {
         }
     }
 
-    static int accent(JSONObject cfg) {
-        int a = cfg.optInt("accent", 0);
-        return a == 0 ? themeAccent(cfg.optString("theme", "gece")) : a;
+    /** The stored colour of a part (0 = automatic). Older settings kept the minute colour as "accent". */
+    static int storedColor(JSONObject cfg, String g) {
+        if (cfg.has("c_" + g)) return cfg.optInt("c_" + g, 0);
+        return "minutes".equals(g) ? cfg.optInt("accent", 0) : 0;
     }
 
-    static boolean big(JSONObject cfg) { return !"medium".equals(cfg.optString("size")); }
+    static void setColor(JSONObject cfg, String g, int color) {
+        try { cfg.put("c_" + g, color); } catch (Exception ignored) { }
+    }
 
-    static int digitW(JSONObject cfg) { return big(cfg) ? 120 : 90; }
-
-    static int digitH(JSONObject cfg) { return big(cfg) ? 160 : 120; }
-
-    static final int SW = 26, SH = 36;     // small digits (day)
-    static final int LW = 90, LH = 36;     // weekday label
-    static final int GAP = 8;              // between weekday and day
-    static final int LINE_W = W - 80, LINE_H = 6;
-
-    /** Size of a movable part. */
-    static int[] size(JSONObject cfg, String g) {
+    /** The colour a part is drawn in. */
+    static int color(JSONObject cfg, String g) {
+        int c = storedColor(cfg, g);
+        if (c != 0) return c;
+        String theme = cfg.optString("theme", "gece");
         switch (g) {
-            case "hours": case "minutes": return new int[]{2 * digitW(cfg), digitH(cfg)};
-            case "date": return new int[]{LW + GAP + 2 * SW, SH};
-            default: return new int[]{LINE_W, LINE_H};
+            case "hours": return 0xFFFFFFFF;
+            case "minutes": return themeAccent(theme);
+            case "line": return color(cfg, "minutes");
+            default: return "foto".equals(theme) ? 0xFFF0F0F0 : 0xFFB8C0CC;   // weekday and month names
         }
     }
 
-    /** Default top-left of a part for the chosen digit size. */
+    // ---------------- sizes ----------------
+    /** Range of the size setting of a part: digit height, text height or line length. */
+    static int[] sizeRange(String g) {
+        switch (g) {
+            case "hours": case "minutes": return new int[]{60, 200};
+            case "line": return new int[]{30, W};
+            default: return new int[]{20, 60};
+        }
+    }
+
+    static int defaultSize(JSONObject cfg, String g) {
+        switch (g) {
+            case "hours": case "minutes": return "medium".equals(cfg.optString("size")) ? 120 : 160;   // older settings
+            case "line": return W - 80;
+            default: return 36;
+        }
+    }
+
+    static int sizeOf(JSONObject cfg, String g) {
+        int[] r = sizeRange(g);
+        return Math.max(r[0], Math.min(r[1], cfg.optInt("s_" + g, defaultSize(cfg, g))));
+    }
+
+    static void setSize(JSONObject cfg, String g, int v) {
+        try { cfg.put("s_" + g, v); } catch (Exception ignored) { }
+    }
+
+    static final int LINE_H = 6;
+
+    /** Digit box of hours/minutes, or of the small day digits. */
+    static int digitW(int h) { return Math.round(h * 0.75f); }
+
+    static int smallW(int h) { return Math.round(h * 0.72f); }
+
+    static int labelW(int h) { return Math.round(h * 2.5f); }
+
+    static int gap(int h) { return Math.round(h * 0.22f); }
+
+    /** Size of a movable part. */
+    static int[] size(JSONObject cfg, String g) {
+        int s = sizeOf(cfg, g);
+        switch (g) {
+            case "hours": case "minutes": return new int[]{2 * digitW(s), s};
+            case "date": return new int[]{labelW(s) + gap(s) + 2 * smallW(s), s};
+            case "month": return new int[]{labelW(s), s};
+            default: return new int[]{s, LINE_H};
+        }
+    }
+
+    /** Default top-left of a part. */
     static int[] defaultPos(JSONObject cfg, String g) {
-        boolean b = big(cfg);
         int[] s = size(cfg, g);
         int x = (W - s[0]) / 2;
         switch (g) {
-            case "hours": return new int[]{x, b ? 60 : 92};
-            case "minutes": return new int[]{x, b ? 262 : 250};
-            case "date": return new int[]{x, b ? 438 : 420};
-            default: return new int[]{x, b ? 236 : 226};
+            case "hours": return new int[]{x, Math.max(0, 220 - s[1])};
+            case "minutes": return new int[]{x, 262};
+            case "date": return new int[]{x, 438};
+            case "month": return new int[]{x, 14};
+            default: return new int[]{x, 236};
         }
     }
 
@@ -119,7 +178,7 @@ final class HwFace {
     static int[] pos(JSONObject cfg, String g) {
         int[] p = defaultPos(cfg, g);
         JSONObject all = cfg.optJSONObject("pos");
-        JSONArray a = all != null ? all.optJSONArray(g + "_" + cfg.optString("size", "big")) : null;
+        JSONArray a = all != null ? all.optJSONArray(g) : null;
         if (a != null && a.length() == 2) p = new int[]{a.optInt(0), a.optInt(1)};
         return clamp(cfg, g, p[0], p[1]);
     }
@@ -129,24 +188,28 @@ final class HwFace {
         return new int[]{Math.max(0, Math.min(W - s[0], x)), Math.max(0, Math.min(H - s[1], y))};
     }
 
-    /** Positions are kept per digit size, so switching size doesn't mix them up. */
     static void setPos(JSONObject cfg, String g, int x, int y) {
         try {
             JSONObject all = cfg.optJSONObject("pos");
             if (all == null) { all = new JSONObject(); cfg.put("pos", all); }
             int[] p = clamp(cfg, g, x, y);
-            all.put(g + "_" + cfg.optString("size", "big"), new JSONArray(p));
+            all.put(g, new JSONArray(p));
         } catch (Exception ignored) { }
     }
 
-    static void resetPos(JSONObject cfg, String g) {
+    /** Back to the default place, size and colour. */
+    static void resetPart(JSONObject cfg, String g) {
         JSONObject all = cfg.optJSONObject("pos");
-        if (all != null) all.remove(g + "_" + cfg.optString("size", "big"));
+        if (all != null) all.remove(g);
+        cfg.remove("s_" + g);
+        cfg.remove("c_" + g);
+        if ("minutes".equals(g)) cfg.remove("accent");
     }
 
     static boolean shown(JSONObject cfg, String g) {
         if ("date".equals(g)) return cfg.optBoolean("show_date", true);
         if ("line".equals(g)) return cfg.optBoolean("show_line", true);
+        if ("month".equals(g)) return cfg.optBoolean("show_month", false);
         return true;
     }
 
@@ -212,10 +275,30 @@ final class HwFace {
     private static String ref(int index) { return String.format(java.util.Locale.US, "%03d", index); }
 
     // ---------------- drawing ----------------
-    private static final Typeface BIG = Typeface.create("sans-serif-condensed", Typeface.BOLD);
-    private static final Typeface SMALL = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    /** Typeface of the big digits. */
+    static Typeface bigFont(String key) {
+        switch (key) {
+            case "black": return Typeface.create("sans-serif-black", Typeface.NORMAL);
+            case "thin": return Typeface.create("sans-serif-thin", Typeface.NORMAL);
+            case "light": return Typeface.create("sans-serif-light", Typeface.NORMAL);
+            case "serif": return Typeface.create(Typeface.SERIF, Typeface.BOLD);
+            case "mono": return Typeface.create(Typeface.MONOSPACE, Typeface.BOLD);
+            default: return Typeface.create("sans-serif-condensed", Typeface.BOLD);   // condensed, outline
+        }
+    }
 
-    private static Bitmap digit(char ch, int w, int h, Typeface tf, int color) {
+    /** Typeface of the small texts (weekday, day, month): a bit heavier than the digits, so it stays readable. */
+    static Typeface smallFont(String key) {
+        switch (key) {
+            case "black": return Typeface.create("sans-serif-black", Typeface.NORMAL);
+            case "thin": case "light": return Typeface.create("sans-serif", Typeface.NORMAL);
+            case "serif": return Typeface.create(Typeface.SERIF, Typeface.BOLD);
+            case "mono": return Typeface.create(Typeface.MONOSPACE, Typeface.BOLD);
+            default: return Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        }
+    }
+
+    private static Bitmap digit(char ch, int w, int h, Typeface tf, int color, boolean outline) {
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -225,9 +308,23 @@ final class HwFace {
         String s = String.valueOf(ch);
         float size = h;
         Rect r = new Rect();
+        float room = outline ? 0.88f : 0.92f;
         // largest size at which the glyph fits the box
-        do { p.setTextSize(size); p.getTextBounds("0", 0, 1, r); size -= 2; } while ((r.height() > h * 0.92f || p.measureText("0") > w) && size > 8);
-        c.drawText(s, w / 2f, h / 2f + r.height() / 2f, p);
+        do { p.setTextSize(size); p.getTextBounds("0", 0, 1, r); size -= 2; } while ((r.height() > h * room || p.measureText("0") > w * room) && size > 8);
+        float x = w / 2f, y = h / 2f + r.height() / 2f;
+        if (outline) {
+            // a thick stroke, then the glyph itself cut out: only the outer edge is left, without the
+            // lines where the font's contours cross inside the glyph
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(4f, h * 0.06f));
+            p.setStrokeJoin(Paint.Join.ROUND);
+            c.drawText(s, x, y, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
+            c.drawText(s, x, y, p);
+        } else {
+            c.drawText(s, x, y, p);
+        }
         return b;
     }
 
@@ -238,6 +335,7 @@ final class HwFace {
         p.setTypeface(tf);
         p.setColor(color);
         p.setTextSize(h * 0.8f);
+        while (p.measureText(s) > w && p.getTextSize() > 6) p.setTextSize(p.getTextSize() - 1);
         p.setTextAlign(Paint.Align.LEFT);
         Rect r = new Rect();
         p.getTextBounds("MTWFS", 0, 5, r);
@@ -245,55 +343,85 @@ final class HwFace {
         return b;
     }
 
-    private static Bitmap line(int color) {
-        Bitmap b = Bitmap.createBitmap(LINE_W, LINE_H, Bitmap.Config.ARGB_8888);
+    private static Bitmap line(int w, int color) {
+        Bitmap b = Bitmap.createBitmap(w, LINE_H, Bitmap.Config.ARGB_8888);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(color);
-        new Canvas(b).drawRoundRect(0, 0, LINE_W, LINE_H, LINE_H / 2f, LINE_H / 2f, p);
+        new Canvas(b).drawRoundRect(0, 0, w, LINE_H, LINE_H / 2f, LINE_H / 2f, p);
         return b;
+    }
+
+    static Bitmap background(JSONObject cfg, Bitmap photo) {
+        String theme = cfg.optString("theme", "gece");
+        int c1 = cfg.optInt("bg1", 0xFF0B1A3A), c2 = cfg.optInt("bg2", 0xFF000000);
+        if ("renk".equals(theme)) {
+            Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+            b.eraseColor(c1);
+            return b;
+        }
+        if ("gecis".equals(theme)) {   // top to bottom: every row is one colour, so it packs well
+            Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+            Paint p = new Paint();
+            p.setDither(false);
+            p.setShader(new LinearGradient(0, 0, 0, H, c1, c2, Shader.TileMode.CLAMP));
+            new Canvas(b).drawRect(0, 0, W, H, p);
+            return b;
+        }
+        return Face.huaweiBackground(theme, photo, W, H);
     }
 
     /** All the pictures of one design. */
     private static final class Parts {
         Bitmap bg, line;
-        Bitmap[] hourDigits = new Bitmap[10], minuteDigits = new Bitmap[10], dayDigits = new Bitmap[10], weekdays = new Bitmap[7];
+        Bitmap[] hourDigits = new Bitmap[10], minuteDigits = new Bitmap[10], dayDigits = new Bitmap[10],
+                weekdays = new Bitmap[7], months = new Bitmap[12];
     }
 
-    private static Parts parts(JSONObject cfg, Bitmap photo, String[] days) {
+    private static Parts parts(JSONObject cfg, Bitmap photo, String[] days, String[] months) {
         Parts p = new Parts();
-        String theme = cfg.optString("theme", "gece");
-        int acc = accent(cfg), dw = digitW(cfg), dh = digitH(cfg);
-        int label = "foto".equals(theme) ? 0xFFF0F0F0 : 0xFFB8C0CC;
-        p.bg = Face.huaweiBackground(theme, photo, W, H);
-        p.line = line(acc);
+        String font = cfg.optString("font", "condensed");
+        boolean outline = "outline".equals(font);
+        Typeface big = bigFont(font), small = smallFont(font);
+        p.bg = background(cfg, photo);
+        if (shown(cfg, "line")) p.line = line(sizeOf(cfg, "line"), color(cfg, "line"));
+        int hh = sizeOf(cfg, "hours"), mh = sizeOf(cfg, "minutes"), dh = sizeOf(cfg, "date");
+        boolean date = shown(cfg, "date");
+        int dateColor = storedColor(cfg, "date") != 0 ? color(cfg, "date") : 0xFFFFFFFF;   // auto: white digits, grey name
         for (int i = 0; i < 10; i++) {
             char ch = (char) ('0' + i);
-            p.hourDigits[i] = digit(ch, dw, dh, BIG, 0xFFFFFFFF);
-            p.minuteDigits[i] = digit(ch, dw, dh, BIG, acc);
-            p.dayDigits[i] = digit(ch, SW, SH, SMALL, 0xFFFFFFFF);
+            p.hourDigits[i] = digit(ch, digitW(hh), hh, big, color(cfg, "hours"), outline);
+            p.minuteDigits[i] = digit(ch, digitW(mh), mh, big, color(cfg, "minutes"), outline);
+            if (date) p.dayDigits[i] = digit(ch, smallW(dh), dh, small, dateColor, false);
         }
-        for (int i = 0; i < 7; i++) p.weekdays[i] = label(days[i], LW, LH, SMALL, label);
+        if (date) for (int i = 0; i < 7; i++) p.weekdays[i] = label(days[i], labelW(dh), dh, small, color(cfg, "date"));
+        if (shown(cfg, "month")) {
+            int nh = sizeOf(cfg, "month");
+            for (int i = 0; i < 12; i++) p.months[i] = label(months[i], labelW(nh), nh, small, color(cfg, "month"));
+        }
         return p;
     }
 
-    /** The face at 10:08 on a Monday the 16th, with the boxes of the movable parts. */
-    private static Result draw(JSONObject cfg, Parts p) {
+    /** The face at 10:08 on Monday the 16th, with the boxes of the movable parts. */
+    private static Result draw(JSONObject cfg, Parts p, int month) {
         Bitmap full = p.bg.copy(Bitmap.Config.ARGB_8888, true);
         Canvas c = new Canvas(full);
         Map<String, Rect> boxes = new HashMap<>();
-        int dw = digitW(cfg);
         for (String g : GROUP_KEYS) {
             if (!shown(cfg, g)) continue;
             int[] xy = pos(cfg, g), s = size(cfg, g);
             boxes.put(g, new Rect(xy[0], xy[1], xy[0] + s[0], xy[1] + s[1]));
+            int h = sizeOf(cfg, g);
             switch (g) {
                 case "line": c.drawBitmap(p.line, xy[0], xy[1], null); break;
-                case "hours": c.drawBitmap(p.hourDigits[1], xy[0], xy[1], null); c.drawBitmap(p.hourDigits[0], xy[0] + dw, xy[1], null); break;
-                case "minutes": c.drawBitmap(p.minuteDigits[0], xy[0], xy[1], null); c.drawBitmap(p.minuteDigits[8], xy[0] + dw, xy[1], null); break;
-                default:
+                case "hours": c.drawBitmap(p.hourDigits[1], xy[0], xy[1], null); c.drawBitmap(p.hourDigits[0], xy[0] + digitW(h), xy[1], null); break;
+                case "minutes": c.drawBitmap(p.minuteDigits[0], xy[0], xy[1], null); c.drawBitmap(p.minuteDigits[8], xy[0] + digitW(h), xy[1], null); break;
+                case "month": c.drawBitmap(p.months[month], xy[0], xy[1], null); break;
+                default: {
+                    int dx = xy[0] + labelW(h) + gap(h);
                     c.drawBitmap(p.weekdays[0], xy[0], xy[1], null);
-                    c.drawBitmap(p.dayDigits[1], xy[0] + LW + GAP, xy[1], null);
-                    c.drawBitmap(p.dayDigits[6], xy[0] + LW + GAP + SW, xy[1], null);
+                    c.drawBitmap(p.dayDigits[1], dx, xy[1], null);
+                    c.drawBitmap(p.dayDigits[6], dx + smallW(h), xy[1], null);
+                }
             }
         }
         Result r = new Result();
@@ -302,23 +430,27 @@ final class HwFace {
         return r;
     }
 
-    /** Fast: only the preview and boxes (for the editor). {@code days} = weekday names Monday..Sunday. */
-    static Result preview(JSONObject cfg, Bitmap photo, String[] days) { return draw(cfg, parts(cfg, photo, days)); }
+    private static int thisMonth() { return java.util.Calendar.getInstance().get(java.util.Calendar.MONTH); }
+
+    /** Fast: only the preview and boxes (for the editor). {@code days} = Monday..Sunday, {@code months} = January..December. */
+    static Result preview(JSONObject cfg, Bitmap photo, String[] days, String[] months) {
+        return draw(cfg, parts(cfg, photo, days, months), thisMonth());
+    }
 
     /** The full face, ready to upload. */
-    static Result build(JSONObject cfg, Bitmap photo, String[] days, String title) {
-        Parts p = parts(cfg, photo, days);
-        Result r = draw(cfg, p);
+    static Result build(JSONObject cfg, Bitmap photo, String[] days, String[] months, String title) {
+        Parts p = parts(cfg, photo, days, months);
+        Result r = draw(cfg, p, thisMonth());
 
         List<byte[]> images = new ArrayList<>();
         images.add(encode(Bitmap.createScaledBitmap(r.preview, W / 2, H / 2, true)));   // 001: preview for the face list
         images.add(encode(p.bg));                                                         // 002: background
         ByteArrayOutputStream layout = new ByteArrayOutputStream();
         addElement(layout, title, new Pb().num(1, 0).msg(2, new Pb().str(1, ref(2)).num(2, 0).num(3, 0)));
-        int dw = digitW(cfg);
         for (String g : GROUP_KEYS) {
             if (!shown(cfg, g)) continue;
             int[] xy = pos(cfg, g);
+            int h = sizeOf(cfg, g);
             switch (g) {
                 case "line": {
                     images.add(encode(p.line));
@@ -328,21 +460,27 @@ final class HwFace {
                 case "hours": {
                     int first = addAll(images, p.hourDigits);
                     addDigits(layout, title, xy[0], xy[1], 59, first, 0);
-                    addDigits(layout, title, xy[0] + dw, xy[1], 60, first, 0);
+                    addDigits(layout, title, xy[0] + digitW(h), xy[1], 60, first, 0);
                     break;
                 }
                 case "minutes": {
                     int first = addAll(images, p.minuteDigits);
                     addDigits(layout, title, xy[0], xy[1], 61, first, 0);
-                    addDigits(layout, title, xy[0] + dw, xy[1], 62, first, 0);
+                    addDigits(layout, title, xy[0] + digitW(h), xy[1], 62, first, 0);
+                    break;
+                }
+                case "month": {
+                    int first = addAll(images, p.months);
+                    addDigits(layout, title, xy[0], xy[1], 51, first, 1);   // month: slot 2 = January
                     break;
                 }
                 default: {
                     int wd = addAll(images, p.weekdays);
                     addDigits(layout, title, xy[0], xy[1], 52, wd, 1);   // weekday: slot 2 = Monday
                     int dd = addAll(images, p.dayDigits);
-                    addDigits(layout, title, xy[0] + LW + GAP, xy[1], 70, dd, 0);
-                    addDigits(layout, title, xy[0] + LW + GAP + SW, xy[1], 71, dd, 0);
+                    int dx = xy[0] + labelW(h) + gap(h);
+                    addDigits(layout, title, dx, xy[1], 70, dd, 0);
+                    addDigits(layout, title, dx + smallW(h), xy[1], 71, dd, 0);
                 }
             }
         }
@@ -369,7 +507,7 @@ final class HwFace {
 
     /** Digit/text sprite: slot (firstSlot + value + 1) shows image (firstImage + value). */
     private static void addDigits(ByteArrayOutputStream layout, String title, int x, int y, int valueType, int firstImage, int firstSlot) {
-        int count = valueType == 52 ? 7 : 10;
+        int count = valueType == 52 ? 7 : valueType == 51 ? 12 : 10;
         Pb slots = new Pb();
         for (int s = 1; s <= 15; s++) {
             int v = s - 1 - firstSlot;

@@ -213,7 +213,8 @@ final class L {
     private static final int MIN_FRAG = 4;
     private static final String[] WHOLE_ONLY = {"Saat", "Kapalı", "Açık", "Seç", "Oku", "Yaz", "Ara", "Sil", "Aç", "Ad", "Alt", "Üst",
             "Yok", "Pil", "Tema", "Tarih", "Liste", "Mesaj", "Başlık", "Telefon", "Arama", "Alarm", "Nabız", "Uyku", "Adım", "Kalori",
-            "Hareket", "Dil", "Yaş", "Genel", "Tamam", "Kaydet", "Yükle", "Eşle", "Bitiş", "Tekrar", "Zaman", "Enlem", "Boylam"};
+            "Hareket", "Dil", "Yaş", "Genel", "Tamam", "Kaydet", "Yükle", "Eşle", "Bitiş", "Tekrar", "Zaman", "Enlem", "Boylam",
+            "Ay", "Renk", "Boyut", "Uzunluk", "Kalın", "İnce", "Hafif", "Klasik", "Daktilo"};
 
     private static final String[] TR_EN = {
             // header, tabs, status
@@ -372,6 +373,24 @@ final class L {
             "Beyaz", "White",
             "Büyük", "Large",
             "Orta", "Medium",
+            "Düz renk", "Plain colour",
+            "Renk geçişi", "Colour gradient",
+            "Arka plan rengi", "Background colour",
+            "Üstteki renk", "Top colour",
+            "Alttaki renk", "Bottom colour",
+            "Yazı tipi", "Font",
+            "Dar kalın", "Condensed bold",
+            "Kalın", "Heavy",
+            "İnce", "Thin",
+            "Hafif", "Light",
+            "Klasik", "Classic",
+            "Daktilo", "Typewriter",
+            "Dış çizgili", "Outline",
+            "Renk", "Colour",
+            "Boyut", "Size",
+            "Uzunluk", "Length",
+            "Ay", "Month",
+            "Ay (deneysel)", "Month (experimental)",
             "Saat rakamları", "Hours",
             "Dakika", "Minutes",
             "Gün ve tarih", "Weekday and date",
