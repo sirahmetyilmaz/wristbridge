@@ -647,6 +647,41 @@ public class MainActivity extends Activity {
             }
             return f.length() + " kadran";
         });
+        // one card for everything about faces: design our own, the faces on the watch, the Gallery face, a .hwt file
+        String[] segNames = {"Tasarla", "Saattekiler", "Galeri", "Dosyadan"};
+        LinearLayout[] pages = new LinearLayout[segNames.length];
+        LinearLayout segBar = hbox();
+        segBar.setBackground(round(CARD2, 12));
+        segBar.setPadding(dp(3), dp(3), dp(3), dp(3));
+        LinearLayout.LayoutParams sgl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sgl.setMargins(0, 0, 0, dp(8));
+        c.addView(segBar, sgl);
+        TextView[] segs = new TextView[segNames.length];
+        Runnable[] showSeg = new Runnable[1];
+        for (int i = 0; i < segNames.length; i++) {
+            int k = i;
+            pages[i] = vbox();
+            c.addView(pages[i]);
+            segs[i] = tv(segNames[i], 13, TXT);
+            segs[i].setGravity(Gravity.CENTER);
+            segs[i].setPadding(0, dp(8), 0, dp(8));
+            segs[i].setOnClickListener(v -> { St.set(this, "hw_face_seg", k); showSeg[0].run(); });
+            segBar.addView(segs[i], new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        }
+        showSeg[0] = () -> {
+            int cur = Math.max(0, Math.min(segNames.length - 1, St.i(this, "hw_face_seg", 0)));
+            for (int i = 0; i < segNames.length; i++) {
+                boolean on = i == cur;
+                pages[i].setVisibility(on ? View.VISIBLE : View.GONE);
+                segs[i].setBackground(on ? round(accent, 10) : null);
+                segs[i].setTextColor(on ? 0xFFFFFFFF : SUB);
+                segs[i].setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            }
+        };
+        showSeg[0].run();
+        buildHuaweiOwnFace(pages[0]);
+        c = pages[1];
+        hint(c, "Saatte yüklü kadranlar. Birine dokunup seçebilirsin.");
         LinearLayout faces = vbox();
         c.addView(faces);
         final JSONArray[] shown = {null};
@@ -671,14 +706,10 @@ public class MainActivity extends Activity {
             }
         });
         btn(row(c), "Listeyi getir", SECONDARY, v -> WatchService.hw(this, "kadranlar", h -> { St.hwFaces = h.watchfaces(); return null; }));
-        buildHuaweiPhotoFace();
-        buildHuaweiOwnFace();
+        buildHuaweiPhotoFace(pages[2]);
 
-        c = fold("hw_hwt", "Dosyadan kadran (.hwt)", () -> "Hazır Huawei kadran dosyası yükle");
-        TextView ht = tv("Dosyadan kadran yükle (.hwt)", 15, TXT);
-        ht.setTypeface(Typeface.DEFAULT_BOLD);
-        c.addView(ht);
-        hint(c, "Huawei'nin resmi Theme Studio aracıyla yaptığın ya da güvendiğin bir yerden aldığın .hwt dosyasını seç. "
+        c = pages[3];
+        hint(c,"Huawei'nin resmi Theme Studio aracıyla yaptığın ya da güvendiğin bir yerden aldığın .hwt dosyasını seç. "
                 + "Dosya yalnızca okunur, içinden hiçbir şey çalıştırılmaz; ekran boyutu saate uymazsa yüklenmez.");
         hwFaceBar = progress(c);
         hwFaceBar.setVisibility(View.GONE);
@@ -1366,13 +1397,8 @@ public class MainActivity extends Activity {
         hwPreview.setImageBitmap(b);
     }
 
-    void buildHuaweiPhotoFace() {
-        LinearLayout c = fold("hw_photoface", "Kadran tasarla (fotoğraflı)", () -> {
-            String k = St.s(this, "hw_face_theme", "gece");
-            for (int i = 0; i < Face.HW_THEME_KEYS.length; i++) if (Face.HW_THEME_KEYS[i].equals(k)) return Face.HW_THEME_NAMES[i];
-            return k;
-        });
-        hint(c, "Saatin kendi Galeri kadranını kullanır: arka planı burada hazırlarız, saati ve tarihi saat kendisi çizer.");
+    void buildHuaweiPhotoFace(LinearLayout c) {
+        hint(c,"Saatin kendi Galeri kadranını kullanır: arka planı burada hazırlarız, saati ve tarihi saat kendisi çizer.");
         hwPreview = new ImageView(this);
         hwPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         hwPreview.setBackground(round(0xFF000000, 18));
@@ -1929,15 +1955,46 @@ public class MainActivity extends Activity {
         return 0;
     }
 
-    void buildHuaweiOwnFace() {
+    /** Rebuilds the screen with the current design, keeping the scroll position. */
+    void hwOwnReload() {
+        hwOwnSave();
+        int y = scroll.getScrollY();
+        show(tab);
+        scroll.post(() -> scroll.scrollTo(0, y));
+    }
+
+    void buildHuaweiOwnFace(LinearLayout c) {
         hwOwnCfg = hwOwnConfig();
-        LinearLayout c = fold("hw_ownface", "Kendi kadranını tasarla", () -> {
-            JSONObject o = hwOwnConfig();
-            return HwFace.THEME_NAMES[indexOf(HwFace.THEME_KEYS, o.optString("theme", "gece"))];
-        });
         hint(c, "Kadranı uygulama kendisi üretir: saat, dakika, gün ve tarih senin seçtiğin yerde ve renkte olur. "
                 + "Saatin kadran listesine ayrı bir kadran olarak eklenir.");
 
+        // ready-made designs: tap one to start from it
+        label(c, "Hazır tasarımlar");
+        LinearLayout pr = hbox();
+        pr.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.addView(pr);
+        for (int i = 0; i < HwFace.PRESET_KEYS.length; i++) {
+            String key = HwFace.PRESET_KEYS[i];
+            LinearLayout card = vbox();
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iv.setBackground(round(0xFF000000, 12));
+            iv.setClipToOutline(true);
+            iv.setImageBitmap(HwFace.preview(HwFace.preset(key), null, hwDays(), hwMonths()).preview);
+            card.addView(iv, new LinearLayout.LayoutParams(dp(84), dp(120)));
+            TextView n = tv(HwFace.PRESET_NAMES[i], 12, TXT);
+            n.setGravity(Gravity.CENTER);
+            card.addView(n);
+            card.setOnClickListener(v -> {
+                hwOwnCfg = HwFace.preset(key);
+                hwOwnReload();
+            });
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            pr.addView(card, cl);
+        }
+
+        label(c, "Tasarım");
         hwEd = new HwEditor(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(196), dp(280));
         lp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -1946,6 +2003,15 @@ public class MainActivity extends Activity {
         TextView how = tv("Bir öğeye dokun, sürükleyerek taşı", 12, HL);
         how.setGravity(Gravity.CENTER);
         c.addView(how);
+
+        LinearLayout lr = row(c);
+        for (int i = 0; i < HwFace.LAYOUT_KEYS.length; i++) {
+            String key = HwFace.LAYOUT_KEYS[i];
+            btn(lr, HwFace.LAYOUT_NAMES[i], SECONDARY, v -> {
+                HwFace.applyLayout(hwOwnCfg, key);
+                hwOwnReload();
+            });
+        }
 
         hwOwnSpinner(c, "Tema", HwFace.THEME_NAMES, indexOf(HwFace.THEME_KEYS, hwOwnCfg.optString("theme", "gece")), pos -> {
             try { hwOwnCfg.put("theme", HwFace.THEME_KEYS[pos]); } catch (Exception ignored) { }
@@ -1988,6 +2054,12 @@ public class MainActivity extends Activity {
         hwOwnSpinner(c, "Yazı tipi", HwFace.FONT_NAMES, indexOf(HwFace.FONT_KEYS, hwOwnCfg.optString("font", "condensed")), pos -> {
             try { hwOwnCfg.put("font", HwFace.FONT_KEYS[pos]); } catch (Exception ignored) { }
         });
+        hwOwnSpinner(c, "Rakam efekti", HwFace.FX_NAMES, indexOf(HwFace.FX_KEYS, hwOwnCfg.optString("fx", "none")), pos -> {
+            try { hwOwnCfg.put("fx", HwFace.FX_KEYS[pos]); } catch (Exception ignored) { }
+        });
+        hwOwnSpinner(c, "Süs", HwFace.DECO_NAMES, indexOf(HwFace.DECO_KEYS, hwOwnCfg.optString("deco", "none")), pos -> {
+            try { hwOwnCfg.put("deco", HwFace.DECO_KEYS[pos]); } catch (Exception ignored) { }
+        });
 
         // selected part: name, position, fine moves
         LinearLayout selBox = vbox();
@@ -2010,6 +2082,16 @@ public class MainActivity extends Activity {
         selBox.addView(colLabel);
         Swatches col = new Swatches(this, HwFace.COLORS, true);
         selBox.addView(col);
+        TextView col2Label = tv("Geçiş rengi (aşağı doğru)", 14, SUB);
+        col2Label.setPadding(0, dp(8), 0, 0);
+        selBox.addView(col2Label);
+        Swatches col2 = new Swatches(this, HwFace.COLORS, true);   // "A" here = no fade
+        selBox.addView(col2);
+        col2.onPick = i -> {
+            HwFace.setColor2(hwOwnCfg, hwEd.sel, HwFace.COLORS[i]);
+            hwOwnSave();
+            hwOwnRender();
+        };
 
         LinearLayout szRow = hbox();
         szRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -2032,6 +2114,11 @@ public class MainActivity extends Activity {
             posTxt.setText("x " + p[0] + " · y " + p[1]);
             col.sel = indexOf(HwFace.COLORS, HwFace.storedColor(hwOwnCfg, g));
             col.invalidate();
+            boolean fade = HwFace.canFade(g);
+            col2Label.setVisibility(fade ? View.VISIBLE : View.GONE);
+            col2.setVisibility(fade ? View.VISIBLE : View.GONE);
+            col2.sel = indexOf(HwFace.COLORS, HwFace.storedColor2(hwOwnCfg, g));
+            col2.invalidate();
             int[] range = HwFace.sizeRange(g);
             int v = HwFace.sizeOf(hwOwnCfg, g);
             quiet[0] = true;
@@ -2086,32 +2173,54 @@ public class MainActivity extends Activity {
         }
 
         label(c, "Gösterilecekler");
-        String[][] opts = {{"show_date", "Gün ve tarih", "date"}, {"show_line", "Çizgi", "line"}, {"show_month", "Ay (deneysel)", "month"}};
+        // part on / off; the last one is a setting, not a part
+        String[][] opts = {{"show_date", "Gün ve tarih", "date"}, {"show_line", "Çizgi", "line"},
+                {"show_colon", "İki nokta", "colon"}, {"show_text", "Kendi yazım", "text"},
+                {"show_month", "Ay (deneysel)", "month"}, {"hide_zero", "Baştaki 0'ı gizle", null}};
+        EditText textField = new EditText(this);
         LinearLayout wr = null;
         for (int k = 0; k < opts.length; k++) {
             String[] o = opts[k];
             if (k % 2 == 0) wr = row(c);   // two per row
             CheckBox cb = check(o[1]);
-            cb.setChecked(HwFace.shown(hwOwnCfg, o[2]));
+            cb.setChecked(o[2] == null ? hwOwnCfg.optBoolean(o[0], false) : hwOwnCfg.optBoolean(o[0], HwFace.shown(hwOwnCfg, o[2])));
             cb.setOnCheckedChangeListener((b, checked) -> {
                 try { hwOwnCfg.put(o[0], checked); } catch (Exception ignored) { }
                 hwOwnSave();
-                if (checked) hwEd.sel = o[2];
+                if (checked && o[2] != null) hwEd.sel = o[2];
+                if ("text".equals(o[2])) {
+                    textField.setVisibility(checked ? View.VISIBLE : View.GONE);
+                    if (checked && HwFace.text(hwOwnCfg).isEmpty()) textField.requestFocus();
+                }
                 hwOwnRender();
                 showSel.run();
             });
             wr.addView(cb, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         }
+        styleField(textField);
+        textField.setHint(L.t("Kadranda yazacak söz (en çok 24 harf)"));
+        textField.setSingleLine(true);
+        textField.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
+        textField.setText(hwOwnCfg.optString("text", ""));
+        textField.setVisibility(hwOwnCfg.optBoolean("show_text", false) ? View.VISIBLE : View.GONE);
+        textField.addTextChangedListener(new Watcher(s -> {
+            if (s.equals(hwOwnCfg.optString("text", ""))) return;
+            try { hwOwnCfg.put("text", s); } catch (Exception ignored) { }
+            hwOwnSave();
+            if (!s.isEmpty()) hwEd.sel = "text";
+            hwOwnRender();
+            showSel.run();
+        }));
+        LinearLayout.LayoutParams tfl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tfl.setMargins(0, dp(4), 0, dp(4));
+        c.addView(textField, tfl);
 
         ProgressBar pb = progress(c);
         pb.setVisibility(View.GONE);
         LinearLayout br = row(c);
         btn(br, "Varsayılana dön", SECONDARY, v -> {
             hwOwnCfg = HwFace.defaults();
-            hwOwnSave();
-            int y = scroll.getScrollY();
-            show(tab);
-            scroll.post(() -> scroll.scrollTo(0, y));
+            hwOwnReload();
         });
         btn(br, "Saate yükle", PRIMARY, v -> {
             HwFace.Result r;
