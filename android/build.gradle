@@ -1,4 +1,4 @@
-// Android Studio project for the wristbridge app, "Saat Paneli" (single module, sources kept in src/ res/ assets/).
+// Android Studio project for the Wristfree app (single module, sources kept in src/ res/ assets/).
 plugins {
     id 'com.android.application' version '8.7.3'
 }

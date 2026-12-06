@@ -52,7 +52,7 @@ public final class St {
             LOG.addFirst(line);
             while (LOG.size() > 300) LOG.removeLast();
         }
-        android.util.Log.i("SaatPaneli", s);
+        android.util.Log.i("Wristfree", s);
         changed();
     }
 

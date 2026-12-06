@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Saat Paneli</title>
+<title>Wristfree</title>
 <style>
   :root{
     --bg:#0e1116; --card:#161b22; --card2:#1c232d; --line:#283140; --text:#e6edf3; --muted:#8b97a7;
@@ -103,7 +103,7 @@
 <header>
   <div class="logo"></div>
   <div>
-    <h1>Saat Paneli</h1>
+    <h1>Wristfree</h1>
     <div class="sub">Haylou Solar LS05 · Huawei Watch Fit 2 · uygulamasız kontrol</div>
   </div>
   <nav class="tabs">
@@ -573,7 +573,7 @@ async function api(path, body){
     const j = await r.json();
     if(!j.ok){ toast(j.error,"error"); return null; }
     return j.result;
-  }catch(e){ toast("Panel kapalı. Masaüstündeki \"Saat Paneli.bat\" ile tekrar aç.","error"); return null; }
+  }catch(e){ toast("Panel kapalı. \"Wristfree.bat\" ile tekrar aç.","error"); return null; }
 }
 function busy(btn, fn){ return async()=>{ btn.disabled=true; try{ await fn(); } finally{ btn.disabled=false; } }; }
 
@@ -654,7 +654,7 @@ $("btnDisconnect").onclick = busy($("btnDisconnect"), async()=>{ await api("disc
 $("btnQuit").onclick = async()=>{ if(!confirm("Panel kapatılsın mı? Saat bağlantısı da kesilir.")) return;
   closing=true; await api("shutdown");
   document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:8px">'+
-    '<h2>Panel kapatıldı 👋</h2><div class="muted">Bu sekmeyi kapatabilirsin. Tekrar açmak için masaüstündeki "Saat Paneli.bat".</div></div>'; };
+    '<h2>Panel kapatıldı 👋</h2><div class="muted">Bu sekmeyi kapatabilirsin. Tekrar açmak için "Wristfree.bat".</div></div>'; };
 $("btnTime").onclick = busy($("btnTime"), async()=>{ const r=await api("time"); if(r) toast(r.ok?"Saat ayarlandı: "+r.time:"Saat cevap vermedi", r.ok?"":"error"); });
 $("nText").oninput = ()=>{ $("nCount").textContent = [...$("nText").value].length+" / 127"; };
 $("btnNotify").onclick = busy($("btnNotify"), async()=>{ const r=await api("notify",{kind:$("nKind").value,title:$("nTitle").value,text:$("nText").value});

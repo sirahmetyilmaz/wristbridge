@@ -1,4 +1,4 @@
-"""wristbridge PC panel, "Saat Paneli" (Haylou + Huawei) - local web app. Run: python app.py  ->  http://127.0.0.1:8765"""
+"""Wristfree PC panel (Haylou + Huawei) - local web app. Run: python app.py  ->  http://127.0.0.1:8765"""
 import asyncio
 import ctypes
 import datetime
@@ -706,7 +706,7 @@ def main():
     app.on_startup.append(on_startup)
     app.on_cleanup.append(on_cleanup)
     url = f"http://{HOST}:{PORT}"
-    print(f"Saat Paneli: {url}  (kapatmak için bu pencereyi kapat)")
+    print(f"Wristfree: {url}  (kapatmak için bu pencereyi kapat)")
     if "--no-browser" not in sys.argv:
         import threading
         threading.Timer(1.2, webbrowser.open, args=(url,)).start()

@@ -1,4 +1,4 @@
-<h1 align="center">wristbridge</h1>
+<h1 align="center">Wristfree</h1>
 
 <p align="center">
   <b>Control a Huawei Watch Fit 2 and a Haylou Solar LS05 without the vendor apps.</b><br>
@@ -23,9 +23,9 @@
 ## Why
 
 Huawei Health and the Haylou app want accounts, cloud sync and a long list of permissions just to show notifications on a wrist.
-**wristbridge** talks to the watches directly: it pairs, authenticates and speaks their native protocols, so the phone needs no vendor app at all.
+**Wristfree** talks to the watches directly: it pairs, authenticates and speaks their native protocols, so the phone needs no vendor app at all.
 
-In Turkish the app is called **Saat Paneli** ("Watch Panel"). Both the app and the PC panel come in **English and Turkish** — switch in the app's Settings or with the EN/TR button in the panel.
+Both the app and the PC panel come in **English and Turkish** — switch in the app's Settings or with the EN/TR button in the panel.
 
 <p align="center">
   <img src="docs/images/app-huawei.png" width="24%" alt="Huawei tab: connection, battery and today's steps">
@@ -101,7 +101,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-The panel opens at `http://127.0.0.1:8765` in your browser. On Windows, `Saat Paneli.bat` sets up a virtual environment and starts it for you.
+The panel opens at `http://127.0.0.1:8765` in your browser. On Windows, `Wristfree.bat` sets up a virtual environment and starts it for you.
 
 ## Personal settings
 

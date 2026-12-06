@@ -23,7 +23,7 @@ public final class Weather {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(10000);
         c.setReadTimeout(15000);
-        c.setRequestProperty("User-Agent", "SaatPaneli/1.0");
+        c.setRequestProperty("User-Agent", "Wristfree/1.0");
         try (InputStream in = c.getInputStream()) {
             JSONObject o = new JSONObject(new String(St.readAll(in), StandardCharsets.UTF_8));
             cache = o;

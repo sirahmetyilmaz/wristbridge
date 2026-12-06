@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         head.setPadding(dp(18), dp(16), dp(18), dp(6));
         LinearLayout top = hbox();
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = tv("Saat Paneli", 24, TXT);
+        TextView title = tv("Wristfree", 24, TXT);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         smallBtn(top, "Bağlan", SET, true, v -> startConn());
@@ -332,7 +332,7 @@ public class MainActivity extends Activity {
             } else {
                 // Android does not let an app give the exemption back by itself; the user picks it in the system list
                 new L.Dlg(this).setTitle("Arka plan iznini kapat")
-                        .setMessage("Android bunu uygulamanın kendisinin kapatmasına izin vermiyor.\n\nAçılacak listede üstten \"Tümü\"nü seç, \"Saat Paneli\"ne dokun ve \"Optimize et\"i seç. Geri döndüğünde burası kendiliğinden güncellenir.")
+                        .setMessage("Android bunu uygulamanın kendisinin kapatmasına izin vermiyor.\n\nAçılacak listede üstten \"Tümü\"nü seç, \"Wristfree\"ye dokun ve \"Optimize et\"i seç. Geri döndüğünde burası kendiliğinden güncellenir.")
                         .setPositiveButton("Ayarları aç", (x, y) -> {
                             try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
                             catch (Exception e) { toast("Ayar açılamadı"); }
@@ -1844,7 +1844,7 @@ public class MainActivity extends Activity {
         LinearLayout c = card("Günlük");
         btn(row(c), "Panoya kopyala", SECONDARY, v -> {
             ClipboardManager cm = getSystemService(ClipboardManager.class);
-            cm.setPrimaryClip(ClipData.newPlainText("Saat Paneli günlüğü", St.logText()));
+            cm.setPrimaryClip(ClipData.newPlainText("Wristfree log", St.logText()));
             toast("Kopyalandı");
         });
         TextView t = tv("", 11, TXT);

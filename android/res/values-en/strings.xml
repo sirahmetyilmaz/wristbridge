@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">wristbridge</string>
-    <string name="notif_listener">wristbridge notification forwarding</string>
+    <string name="notif_listener">Wristfree notification forwarding</string>
 </resources>

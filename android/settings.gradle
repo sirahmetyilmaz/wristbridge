@@ -11,4 +11,4 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "SaatPaneli"
+rootProject.name = "Wristfree"

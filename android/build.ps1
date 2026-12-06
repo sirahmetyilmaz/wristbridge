@@ -1,4 +1,4 @@
-# Builds the wristbridge Android app ("Saat Paneli.apk") without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
+# Builds the Wristfree Android app (Wristfree.apk) without Gradle: aapt2 -> javac -> d8 -> zipalign -> apksigner.
 # Uses only the Android SDK (platform 35, build-tools 35.0.0) and Android Studio's bundled JDK.
 # -Public: leave out the pairing key and personal defaults (for an APK you share, e.g. a GitHub release).
 param([switch]$Public, [string]$Version = "1.0")
@@ -58,9 +58,9 @@ if (-not (Test-Path $ks)) {
     $pw = -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ })
     Set-Content -Path $pwFile -Value $pw -Encoding ascii
     Invoke-Step "keytool" { & "$jdk\keytool.exe" -genkeypair -keystore $ks -alias saat -keyalg RSA -keysize 2048 -validity 10000 `
-            -storepass $pw -keypass $pw -dname "CN=Saat Paneli" -noprompt }
+            -storepass $pw -keypass $pw -dname "CN=Wristfree" -noprompt }
 }
 $pw = (Get-Content $pwFile -Raw).Trim()
-Invoke-Step "apksigner" { & "$bt\apksigner.bat" sign --ks $ks --ks-pass "pass:$pw" --key-pass "pass:$pw" --out "$b\Saat Paneli.apk" "$b\aligned.apk" }
-Invoke-Step "verify" { & "$bt\apksigner.bat" verify "$b\Saat Paneli.apk" }
-Write-Host "OK -> $b\Saat Paneli.apk"
+Invoke-Step "apksigner" { & "$bt\apksigner.bat" sign --ks $ks --ks-pass "pass:$pw" --key-pass "pass:$pw" --out "$b\Wristfree.apk" "$b\aligned.apk" }
+Invoke-Step "verify" { & "$bt\apksigner.bat" verify "$b\Wristfree.apk" }
+Write-Host "OK -> $b\Wristfree.apk"

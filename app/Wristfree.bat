@@ -1,5 +1,5 @@
 @echo off
-title Saat Paneli
+title Wristfree
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
   echo Ilk kurulum yapiliyor, bir dakika surebilir...

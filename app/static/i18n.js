@@ -7,7 +7,6 @@
 
   const TR_EN = {
     // header
-    "Saat Paneli": "wristbridge",
     "Haylou Solar LS05 · Huawei Watch Fit 2 · uygulamasız kontrol": "Haylou Solar LS05 · Huawei Watch Fit 2 · no vendor apps",
     "Paneli kapat": "Close panel",
     "Paneli tamamen kapatır": "Shuts the panel down completely",
@@ -219,7 +218,7 @@
     "Buldum, sustur": "Found it, stop",
     "· canlı": "· live",
     // toasts and dialogs
-    "Panel kapalı. Masaüstündeki \"Saat Paneli.bat\" ile tekrar aç.": "Panel is off. Start it again with \"Saat Paneli.bat\".",
+    "Panel kapalı. \"Wristfree.bat\" ile tekrar aç.": "Panel is off. Start it again with \"Wristfree.bat\".",
     "gönderildi": "sent",
     "📸 Saatten deklanşör": "📸 Shutter from the watch",
     "Eşleşme:": "Pairing:",
@@ -228,7 +227,7 @@
     "Bağlantı kesildi, saat artık telefona bağlanabilir": "Disconnected, the watch can now connect to the phone",
     "Panel kapatılsın mı? Saat bağlantısı da kesilir.": "Close the panel? The watch connection will be closed too.",
     "Panel kapatıldı 👋": "Panel closed 👋",
-    "Bu sekmeyi kapatabilirsin. Tekrar açmak için masaüstündeki \"Saat Paneli.bat\".": "You can close this tab. To open it again, run \"Saat Paneli.bat\".",
+    "Bu sekmeyi kapatabilirsin. Tekrar açmak için \"Wristfree.bat\".": "You can close this tab. To open it again, run \"Wristfree.bat\".",
     "Saat ayarlandı:": "Time set:",
     "Saat cevap vermedi": "The watch didn't answer",
     "Nabız ölçümü başladı. Saat bileğinde olmalı.": "Heart rate measurement started. Wear the watch.",
@@ -416,7 +415,6 @@
 
   function apply() {
     document.documentElement.lang = lang;
-    document.title = lang === "en" ? "wristbridge" : "Saat Paneli";
     const b = document.getElementById("btnLang");
     if (b) b.textContent = lang === "en" ? "TR" : "EN";
     if (b) b.title = lang === "en" ? "Türkçe'ye geç" : "Switch to English";
